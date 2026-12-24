@@ -150,3 +150,5 @@ The merge into `main` succeeded, but the deploy failed because GitHub Pages is s
 Start: Thu Dec 24 18:30:55 EST 2026. The owner confirmed direction A.
 
 - **Phone readability.** Moving tags used to slide through the centre value. Each kind of value now has its own lane (`web/src/ui/lanes.ts`), and `lanes.test.ts` checks that no two marks touch at any point of a cycle. Cells at 375 px grew from 52 to 76 px. The two arrays no longer fit on a phone screen together, so the sticky controls now say what each is doing.
+- **Phase 7 merged, still not live.** `main` was fast-forwarded to `83860ee` and CI passed, but the deploy failed again: GitHub's API reports no Pages site for this repository, and the live URL returns 404. As instructed, there is no tag.
+- **Stopped early at 6 minutes** because the usage limit was reached, not because of a problem. Still to do: SCALE-Sim comparison (3.0.0 is installed outside the repository, nothing run yet), README and GIF, LICENSE, fresh-clone check, final merge, tag.
