@@ -116,3 +116,31 @@ The merge into `main` succeeded, but the deploy failed because GitHub Pages is s
 - **Decision:** operands on the site are fixed small numbers (-9 to 9), so values fit inside a PE and a shared link shows the same numbers. Cycles and counts depend only on shapes, so nothing else changes.
 - **Decision:** the Explore map uses the closed forms and says "analytical". Clicking a point simulates that case.
 - **Decision:** the inspector picks a PE by clicking or by two select boxes, because the arrow keys already step the clock.
+
+**7b and 7c. Built, then checked in Edge through Playwright at 1440, 768 and 375 px.** Problems found, worst first, all fixed except where noted:
+
+1. With overlap=shadow, the first WS weight swap was drawn at the wrong cycle. A new test compares every drawn slide with the recorded registers and caught it.
+2. A finished array still showed a working PE, and the slower array never reached a finished state.
+3. The WS weight and partial-sum buffers each looked as if they fed half the columns.
+4. Shadow registers sat in the path of moving values.
+5. Live cycle counts did not state the timing mode.
+6. On phones the two arrays did not fit on screen together, and the page jumped 24 px between cycles.
+7. After clicking a preset, Space pressed the button again instead of playing.
+8. Smaller ones: table headings collided at 768 px, and phase stripes looked like the skew pattern.
+
+**7d. Measured on the final build.**
+
+| Item | Result |
+|---|---|
+| First visit | plays by itself, cycle 3 after 1.0 to 1.2 s, 56 against 26 cycles (overlap=none) |
+| Keyboard | 16 of 16 stops have a visible 3 px ring, none hidden, at 1440 and 375 px |
+| Contrast | lowest page text 4.95, lowest canvas text 4.82 (needs 4.5); lowest control edge 3.54 (needs 3) |
+| Reduced motion | no autoplay, exactly one picture per cycle |
+| 375 px | no sideways scroll, no layout jumps over every cycle of three cases |
+| 16x16 frame rate | 139 fps, 99% of frames within 7.1 ms |
+| Console | 0 errors, 0 warnings |
+| Golden | 176 numbers on screen compared, 0 wrong |
+
+- **Not solved in three attempts:** with the CPU slowed 4x, 16x16 ran at 44 to 68 fps across runs. Drawing each kind of mark as one path helped (34 before). The rest is spread over drawing, paint and layout.
+- **Not met:** "live site updated". Pages is off and this branch is not merged.
+- **Decision:** tested in Edge, because Chrome is not installed and Playwright's own browser would have been a system-wide download. Firefox and Safari are untested.

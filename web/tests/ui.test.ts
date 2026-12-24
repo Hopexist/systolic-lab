@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { estimate } from "../src/sim/analytical";
 import { record } from "../src/sim/record";
 import type { Dataflow, Matrix } from "../src/sim/types";
-import { isBusy, macAt } from "../src/ui/frame";
+import { chainsAfter, isBusy, macAt, read } from "../src/ui/frame";
 import { explain } from "../src/ui/reason";
 import { canAnimate, fromQuery, PRESETS, toQuery, type Settings } from "../src/ui/settings";
 
@@ -66,14 +66,55 @@ describe("the reason for the winner", () => {
   });
 });
 
+const matrix = (rows: number, cols: number, offset: number): Matrix => ({
+  rows,
+  cols,
+  data: Int8Array.from({ length: rows * cols }, (_, i) => ((i * 7 + offset) % 19) - 9),
+});
+
+describe.each(["os", "ws"] as const)("the drawn motion on %s", (dataflow) => {
+  // M and K cover a full fold, a partial one, and a stream shorter than the array.
+  test.each([
+    ["none", 5, 7],
+    ["shadow", 5, 7],
+    ["shadow", 9, 2],
+    ["shadow", 2, 9],
+  ] as const)("ends each cycle where the registers do, overlap=%s M=%i K=%i", (overlap, m, k) => {
+    const [rows, cols] = [4, 3];
+    const run = record({ rows, cols, dataflow, overlap }, matrix(m, k, 1), matrix(k, 5, 4));
+    let slides = 0;
+    for (let cycle = 0; cycle + 1 < run.busy.length; cycle++) {
+      for (const { bus, source, slides: moving } of chainsAfter(run, cycle)) {
+        if (!moving) continue;
+        for (let pe = cols; pe < rows * cols; pe++) {
+          const arriving = source && read(run, source, cycle, pe - cols);
+          expect(read(run, bus, cycle + 1, pe), `${bus} cycle ${cycle} PE ${pe}`).toBe(arriving);
+          if (arriving !== null) slides++;
+        }
+      }
+      for (let pe = 0; pe < rows * cols; pe++) {
+        if (pe % cols === 0) continue;
+        expect(read(run, "a", cycle + 1, pe)).toBe(read(run, "a", cycle, pe - 1));
+      }
+    }
+    expect(slides).toBeGreaterThan(0);
+  });
+
+  test("a shadow register that is not drawn moving does not change", () => {
+    const run = record({ rows: 4, cols: 3, dataflow, overlap: "shadow" }, matrix(9, 7, 1), matrix(7, 5, 4));
+    for (let cycle = 0; cycle + 1 < run.busy.length; cycle++) {
+      const shadow = chainsAfter(run, cycle).find(({ bus }) => bus === "shadow");
+      if (shadow?.slides) continue;
+      for (let pe = 0; pe < 12; pe++) {
+        expect(read(run, "shadow", cycle + 1, pe), `cycle ${cycle}`).toBe(read(run, "shadow", cycle, pe));
+      }
+    }
+  });
+});
+
 describe.each(["os", "ws"] as const)("the inspector on %s", (dataflow) => {
   test.each(["none", "shadow"] as const)("names every MAC once, overlap=%s", (overlap) => {
     const [m, k, n] = [5, 7, 6];
-    const matrix = (rows: number, cols: number, offset: number): Matrix => ({
-      rows,
-      cols,
-      data: Int8Array.from({ length: rows * cols }, (_, i) => ((i * 7 + offset) % 19) - 9),
-    });
     const [a, b] = [matrix(m, k, 1), matrix(k, n, 4)];
     const run = record({ rows: 4, cols: 3, dataflow, overlap }, a, b);
     const seen = new Set<string>();

@@ -1,21 +1,34 @@
 import type { Recording } from "../sim/record";
-import { foldAt, isBusy, read } from "./frame";
+import { chainsAfter, isBusy, read } from "./frame";
 import { prepare, theme } from "./theme";
 
 /** Width of the buffer blocks on the edges of the die. */
 const BUFFER = 26;
 const GAP = 8;
 const MARGIN = BUFFER + GAP;
+/** Two buffers feed the top of the weight-stationary array, each across every column. */
+const TOP_BUFFER = 21;
+const TOP = 2 * TOP_BUFFER + 2 + GAP;
 export const MIN_CELL = 28;
 const MAX_CELL = 96;
 const MAX_ARRAY_HEIGHT = 480;
 /** Stacked arrays stay short enough for a phone to show both, so you see which finishes first. */
-const MAX_STACKED_HEIGHT = 240;
+const MAX_STACKED_HEIGHT = 208;
 /** Smaller cells show marks without numbers; the inspector still gives the values. */
-const MIN_NUMBER_CELL = 56;
+const MIN_NUMBER_CELL = 52;
 
 type Axis = "x" | "y";
-type Paint = (x: number, y: number, value: number) => void;
+
+/** How one kind of value looks. Its shapes share a path, because 768 separate fills cost frames. */
+interface Mark {
+  readonly trace: (x: number, y: number) => void;
+  readonly color: string;
+  readonly outlined: boolean;
+  readonly textSize: number;
+  readonly textWidth: number;
+  /** From the centre of the shape to the centre of its number. */
+  readonly textOffset: readonly [number, number];
+}
 
 /** One array drawn as a die: squares stay in their PE, arrow tags travel between PEs. */
 export class ArrayView {
@@ -38,7 +51,7 @@ export class ArrayView {
     const fit = Math.min((available - MARGIN - 2) / cols, height / rows);
     this.cell = Math.floor(Math.min(MAX_CELL, Math.max(MIN_CELL, fit)));
     const width = ArrayView.widthFor(cols, this.cell);
-    this.context = prepare(this.canvas, width, 2 * MARGIN + rows * this.cell);
+    this.context = prepare(this.canvas, width, TOP + rows * this.cell + MARGIN);
   }
 
   /** Scroll a column into view, where the array is wider than the screen. */
@@ -51,7 +64,7 @@ export class ArrayView {
   hit(event: MouseEvent, run: Recording): { row: number; col: number } | null {
     const box = this.canvas.getBoundingClientRect();
     const col = Math.floor((event.clientX - box.left - MARGIN) / this.cell);
-    const row = Math.floor((event.clientY - box.top - MARGIN) / this.cell);
+    const row = Math.floor((event.clientY - box.top - TOP) / this.cell);
     const inside = row >= 0 && col >= 0 && row < run.config.rows && col < run.config.cols;
     return inside ? { row, col } : null;
   }
@@ -70,63 +83,59 @@ export class ArrayView {
     const cycle = Math.min(Math.floor(position), last + 1);
     const moved = cycle > last ? 0 : position - cycle;
 
-    context.clearRect(0, 0, MARGIN + cols * cell + 2, 2 * MARGIN + rows * cell);
+    context.clearRect(0, 0, MARGIN + cols * cell + 2, TOP + rows * cell + MARGIN);
     this.drawBuffers(context, run);
+    context.fillStyle = theme.die;
+    context.fillRect(MARGIN, TOP, cols * cell, rows * cell);
+    context.beginPath();
     for (let pe = 0; pe < rows * cols; pe++) {
+      if (!isBusy(run, cycle, pe)) continue;
       const x = MARGIN + (pe % cols) * cell;
-      const y = MARGIN + Math.floor(pe / cols) * cell;
-      const busy = isBusy(run, cycle, pe);
-      context.fillStyle = busy ? theme.lit : theme.die;
-      context.fillRect(x, y, cell, cell);
-      context.strokeStyle = theme.line;
-      context.lineWidth = 1;
-      context.strokeRect(x + 0.5, y + 0.5, cell, cell);
-      if (busy) {
-        // A heavy border too, so a working PE does not depend on colour alone.
-        context.strokeStyle = theme.ink;
-        context.lineWidth = Math.max(1.5, cell / 38);
-        context.strokeRect(x + 3, y + 3, cell - 5, cell - 5);
-      }
+      const y = TOP + Math.floor(pe / cols) * cell;
+      context.rect(x + 3, y + 3, cell - 5, cell - 5);
     }
+    // A heavy border too, so a working PE does not depend on colour alone.
+    context.fillStyle = theme.lit;
+    context.fill();
+    context.strokeStyle = theme.ink;
+    context.lineWidth = Math.max(1.5, cell / 38);
+    context.stroke();
+    context.beginPath();
+    for (let col = 0; col <= cols; col++) {
+      context.moveTo(MARGIN + col * cell + 0.5, TOP);
+      context.lineTo(MARGIN + col * cell + 0.5, TOP + rows * cell);
+    }
+    for (let row = 0; row <= rows; row++) {
+      context.moveTo(MARGIN, TOP + row * cell + 0.5);
+      context.lineTo(MARGIN + cols * cell, TOP + row * cell + 0.5);
+    }
+    context.strokeStyle = theme.line;
+    context.lineWidth = 1;
+    context.stroke();
 
     const isOs = dataflow === "os";
-    const next = cycle + 1;
-    const fold = foldAt(run, Math.min(next, last));
-    const swaps = next === fold.start;
-    const shadow = run.config.overlap === "shadow";
-    // The load and drain chains move for one cycle per row, beside or between the compute phases.
-    const phase = run.phases[Math.min(next, last)];
-    const chainMoves = phase !== "compute" || (shadow && next - fold.computeStart < rows);
-    const held = isOs ? "acc" : "weight";
-
-    const down = isOs ? theme.b : theme.c;
-    const tag = (axis: Axis, color: string): Paint => (x, y, value) =>
-      this.tag(context, x, y, axis, color, value);
-    this.flow(run, "a", "a", cycle, moved, "x", [0.16, 0.5], tag("x", theme.a));
+    const across = this.tag(context, "x", theme.a);
+    const down = this.tag(context, "y", isOs ? theme.b : theme.c);
+    this.flow(run, "a", "a", cycle, moved, "x", [0.16, 0.5], across);
     const passing = isOs ? "b" : "psum";
-    this.flow(run, passing, passing, cycle, moved, "y", [0.5, 0.15], tag("y", down));
+    this.flow(run, passing, passing, cycle, moved, "y", [0.5, 0.15], down);
 
-    const square: Paint = (x, y, value) => this.square(context, x, y, isOs ? theme.c : theme.b, value);
-    if (!shadow && chainMoves && moved > 0) {
-      this.flow(run, held, swaps ? null : held, cycle, moved, "y", [0.5, 0.5], square);
-    } else {
-      this.flow(run, held, held, isOs ? cycle : Math.min(cycle, last), 0, "y", [0.5, 0.5], square);
-    }
-
-    if (shadow) {
-      const chip: Paint = (x, y, value) =>
-        this.chip(context, x, y, isOs ? theme.c : theme.b, value);
-      // At a swap, finished sums drop into the OS shadow bank; WS shadow weights move into place.
-      const startsDrain = isOs && (swaps || (phase === "drain" && run.phases[cycle] === "compute"));
-      const source = startsDrain ? "acc" : !isOs && swaps ? null : "shadow";
-      this.flow(run, "shadow", source, cycle, chainMoves ? moved : 0, "y", [0.85, 0.22], chip);
+    const stays = isOs ? theme.c : theme.b;
+    const square = this.square(context, stays);
+    const chip = this.chip(context, stays);
+    for (const { bus, source, slides } of chainsAfter(run, cycle)) {
+      // Weights are still in their PEs once the array has finished.
+      const at = bus === "weight" ? Math.min(cycle, last) : cycle;
+      const inShadow = bus === "shadow";
+      const place = inShadow ? ([0.85, 0.22] as const) : ([0.5, 0.5] as const);
+      this.flow(run, bus, source, at, slides ? moved : 0, "y", place, inShadow ? chip : square);
     }
 
     context.strokeStyle = theme.ink;
     context.lineWidth = 2;
     context.setLineDash([5, 3]);
     const { row, col } = selected;
-    context.strokeRect(MARGIN + col * cell + 1, MARGIN + row * cell + 1, cell - 1, cell - 1);
+    context.strokeRect(MARGIN + col * cell + 1, TOP + row * cell + 1, cell - 1, cell - 1);
     context.setLineDash([]);
   }
 
@@ -134,7 +143,7 @@ export class ArrayView {
    * Paint one register bank, part of the way to its next cycle.
    *
    * Values of `source` slide one PE along `axis`, and the edge sends in what the first PE will hold
-   * next. A null source means the old values are gone, so only the edge moves.
+   * next. With a null source the old values wait in place for the clock edge that replaces them.
    */
   private flow(
     run: Recording,
@@ -144,30 +153,56 @@ export class ArrayView {
     moved: number,
     axis: Axis,
     [dx, dy]: readonly [number, number],
-    paint: Paint,
+    mark: Mark,
   ): void {
-    const context = this.context;
-    if (!context) return;
     const { rows, cols } = run.config;
-    const paintAt = (row: number, col: number, shift: number, alpha: number, value: number) => {
-      const x = MARGIN + (col + dx + (axis === "x" ? shift : 0)) * this.cell;
-      const y = MARGIN + (row + dy + (axis === "y" ? shift : 0)) * this.cell;
-      context.globalAlpha = alpha;
-      paint(x, y, value);
-    };
+    type Value = [x: number, y: number, value: number];
+    const [solid, leaving, entering]: Value[][] = [[], [], []];
+    const place = (row: number, col: number, shift: number, value: number): Value => [
+      MARGIN + (col + dx + (axis === "x" ? shift : 0)) * this.cell,
+      TOP + (row + dy + (axis === "y" ? shift : 0)) * this.cell,
+      value,
+    ];
+    const from = moved > 0 ? (source ?? bus) : bus;
+    const shift = source ? moved : 0;
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
         const pe = row * cols + col;
-        const value = read(run, moved > 0 ? (source ?? bus) : bus, cycle, pe);
-        if (value !== null && (moved === 0 || source)) {
-          const leaves = axis === "x" ? col === cols - 1 : row === rows - 1;
-          paintAt(row, col, moved, leaves ? 1 - moved : 1, value);
-        }
+        const value = read(run, from, cycle, pe);
+        const leaves = shift > 0 && (axis === "x" ? col === cols - 1 : row === rows - 1);
+        if (value !== null) (leaves ? leaving : solid).push(place(row, col, shift, value));
         if (moved > 0 && (axis === "x" ? col : row) === 0) {
-          const entering = read(run, bus, cycle + 1, pe);
-          if (entering === null) continue;
-          paintAt(row, col, moved - 1, moved, bus === "psum" ? beforeMac(run, cycle + 1, pe) : entering);
+          const next = read(run, bus, cycle + 1, pe);
+          if (next === null) continue;
+          const arriving = bus === "psum" ? beforeMac(run, cycle + 1, pe) : next;
+          entering.push(place(row, col, moved - 1, arriving));
         }
+      }
+    }
+    this.paint(mark, solid, 1);
+    this.paint(mark, leaving, 1 - moved);
+    this.paint(mark, entering, moved);
+  }
+
+  private paint(mark: Mark, values: readonly [number, number, number][], alpha: number): void {
+    const context = this.context;
+    if (!context || values.length === 0) return;
+    context.globalAlpha = alpha;
+    context.beginPath();
+    for (const [x, y] of values) mark.trace(x, y);
+    context.fillStyle = mark.outlined ? theme.die : mark.color;
+    context.fill();
+    if (mark.outlined) {
+      context.strokeStyle = mark.color;
+      context.lineWidth = 1.5;
+      context.stroke();
+    }
+    if (this.showsNumbers) {
+      const color = mark.outlined ? mark.color : theme.die;
+      const [dx, dy] = mark.textOffset;
+      for (const [x, y, value] of values) {
+        const size = Math.max(11, mark.textSize);
+        this.text(context, String(value), x + dx, y + dy, size, mark.textWidth, color);
       }
     }
     context.globalAlpha = 1;
@@ -185,92 +220,74 @@ export class ArrayView {
       this.text(context, label, 0, 0, 13, Math.max(w, h) - 8);
       context.restore();
     };
-    block(0, MARGIN, BUFFER, height, theme.a, "Inputs A");
+    block(0, TOP, BUFFER, height, theme.a, "Inputs A");
     if (dataflow === "os") {
-      block(MARGIN, 0, width, BUFFER, theme.b, "Weights B");
+      block(MARGIN, 0, width, TOP - GAP, theme.b, "Weights B");
     } else {
-      block(MARGIN, 0, width / 2 - 2, BUFFER, theme.b, "Weights B");
-      block(MARGIN + width / 2 + 2, 0, width / 2 - 2, BUFFER, theme.c, "Partial sums");
+      block(MARGIN, 0, width, TOP_BUFFER, theme.b, "Weights B");
+      block(MARGIN, TOP_BUFFER + 2, width, TOP_BUFFER, theme.c, "Partial sums");
     }
-    block(MARGIN, MARGIN + height + GAP, width, BUFFER, theme.c, "Outputs C");
+    block(MARGIN, TOP + height + GAP, width, BUFFER, theme.c, "Outputs C");
   }
 
   /** A moving value: a tag that points the way it travels. */
-  private tag(
-    context: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    axis: Axis,
-    color: string,
-    value: number,
-  ): void {
+  private tag(context: CanvasRenderingContext2D, axis: Axis, color: string): Mark {
     const { cell } = this;
-    const [w, h] = axis === "x" ? [cell * 0.3, cell * 0.24] : [cell * 0.4, cell * 0.24];
     const point = cell * 0.07;
-    context.fillStyle = color;
-    context.beginPath();
-    if (axis === "x") {
+    const [w, h] = [cell * (axis === "x" ? 0.3 : 0.4), cell * 0.24];
+    const right = (x: number, y: number) => {
       context.moveTo(x - w / 2, y - h / 2);
       context.lineTo(x + w / 2 - point, y - h / 2);
       context.lineTo(x + w / 2, y);
       context.lineTo(x + w / 2 - point, y + h / 2);
       context.lineTo(x - w / 2, y + h / 2);
-    } else {
+      context.closePath();
+    };
+    const down = (x: number, y: number) => {
       context.moveTo(x - w / 2, y - h / 2);
       context.lineTo(x + w / 2, y - h / 2);
       context.lineTo(x + w / 2, y + h / 2 - point);
       context.lineTo(x, y + h / 2);
       context.lineTo(x - w / 2, y + h / 2 - point);
-    }
-    context.fill();
-    const nudge = axis === "x" ? -point / 3 : 0;
-    this.number(context, value, x + nudge, y - (axis === "y" ? point / 3 : 0), cell * 0.17, w - 4);
+      context.closePath();
+    };
+    return {
+      trace: axis === "x" ? right : down,
+      color,
+      outlined: false,
+      textSize: cell * 0.17,
+      textWidth: w - 4,
+      textOffset: axis === "x" ? [-point / 3, 0] : [0, -point / 3],
+    };
   }
 
   /** A value that stays put. */
-  private square(
-    context: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    color: string,
-    value: number,
-  ): void {
+  private square(context: CanvasRenderingContext2D, color: string): Mark {
     const size = this.cell * 0.36;
-    context.fillStyle = color;
-    context.fillRect(x - size / 2, y - size / 2, size, size);
-    this.number(context, value, x, y, this.cell * 0.21, size - 3);
+    return {
+      trace: (x, y) => context.rect(x - size / 2, y - size / 2, size, size),
+      color,
+      outlined: false,
+      textSize: this.cell * 0.21,
+      textWidth: size - 3,
+      textOffset: [0, 0],
+    };
   }
 
   /**
    * A shadow register: outlined, because it takes no part in this fold's MACs, and in the corner
    * that no moving value crosses.
    */
-  private chip(
-    context: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    color: string,
-    value: number,
-  ): void {
+  private chip(context: CanvasRenderingContext2D, color: string): Mark {
     const [w, h] = [this.cell * 0.27, this.cell * 0.22];
-    context.fillStyle = theme.die;
-    context.fillRect(x - w / 2, y - h / 2, w, h);
-    context.strokeStyle = color;
-    context.lineWidth = 1.5;
-    context.strokeRect(x - w / 2, y - h / 2, w, h);
-    this.number(context, value, x, y, this.cell * 0.16, w - 4, color);
-  }
-
-  private number(
-    context: CanvasRenderingContext2D,
-    value: number,
-    x: number,
-    y: number,
-    size: number,
-    room: number,
-    color = "#ffffff",
-  ): void {
-    if (this.showsNumbers) this.text(context, String(value), x, y, Math.max(11, size), room, color);
+    return {
+      trace: (x, y) => context.rect(x - w / 2, y - h / 2, w, h),
+      color,
+      outlined: true,
+      textSize: this.cell * 0.16,
+      textWidth: w - 4,
+      textOffset: [0, 0],
+    };
   }
 
   private text(
@@ -280,7 +297,7 @@ export class ArrayView {
     y: number,
     size: number,
     room: number,
-    color = "#ffffff",
+    color = theme.die,
   ): void {
     context.fillStyle = color;
     context.font = `600 ${size}px ${theme.font}`;

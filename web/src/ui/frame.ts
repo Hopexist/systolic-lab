@@ -53,3 +53,34 @@ export function macAt(run: Recording, cycle: number, row: number, col: number): 
     ...{ a, b, after, before: after - a * b },
   };
 }
+
+export interface Chain {
+  readonly bus: "acc" | "weight" | "shadow";
+  /** The register each value comes from, one PE up, or null when only the edge supplies values. */
+  readonly source: "acc" | "weight" | "shadow" | null;
+  readonly slides: boolean;
+}
+
+/** How the load and drain chains move between `cycle` and the next one. */
+export function chainsAfter(run: Recording, cycle: number): Chain[] {
+  const { rows, dataflow, overlap } = run.config;
+  const next = Math.min(cycle + 1, run.busy.length - 1);
+  const fold = foldAt(run, next);
+  const swaps = cycle + 1 === fold.start;
+  const phase = run.phases[next];
+  const held = dataflow === "os" ? "acc" : "weight";
+  if (overlap === "none") {
+    // A fold's first weights push nothing down: they overwrite the old ones.
+    return [{ bus: held, source: swaps ? null : held, slides: phase !== "compute" }];
+  }
+  // The shadow chain moves for one cycle per row, beside the compute phase or on its own.
+  const slides = phase !== "compute" || cycle + 1 - fold.computeStart < rows;
+  // Finished sums drop into the OS shadow bank as they start to drain. The WS bank empties into the
+  // weight registers as each compute phase starts, which for the first fold is after its load.
+  const drains = dataflow === "os" && (swaps || (phase === "drain" && run.phases[cycle] === "compute"));
+  const source = drains ? "acc" : dataflow === "ws" && cycle + 1 === fold.computeStart ? null : "shadow";
+  return [
+    { bus: held, source: held, slides: false },
+    { bus: "shadow", source, slides },
+  ];
+}

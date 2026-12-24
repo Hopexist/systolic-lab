@@ -180,9 +180,10 @@ function showCycle(cycle: number): void {
     const run = runs[dataflow];
     const size = run.config.rows * run.config.cols;
     const finished = cycle >= run.busy.length;
-    const text = finished
+    const status = finished
       ? `✓ Finished after ${run.busy.length} cycles`
       : `${run.phases[cycle]}, ${run.busy[cycle]} of ${size} PEs busy`;
+    const text = `${status}, overlap=${run.config.overlap}`;
     views[dataflow].state.textContent = text;
     views[dataflow].state.classList.toggle("finished", finished);
     views[dataflow].canvas.setAttribute("aria-label", `${NAMES[dataflow]} array: ${text}`);
@@ -466,7 +467,10 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-new ResizeObserver(() => {
+let laidOutWidth = 0;
+new ResizeObserver(([{ contentRect }]) => {
+  if (contentRect.width === laidOutWidth) return;
+  laidOutWidth = contentRect.width;
   if (element("watch", HTMLDivElement).hidden) drawMap();
   else layout();
 }).observe(document.querySelector("main") ?? document.body);
