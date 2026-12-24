@@ -26,7 +26,8 @@ def test_committed_results_can_be_simulated_again(path: Path) -> None:
     with path.open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
     # A spread of rows, skipping the few that take seconds each.
-    quick = [row for row in rows if int(row["cycles"]) < 5_000]
+    quick = [row for row in rows if int(row["cycles"]) < 20_000]
+    assert quick
     for row in quick[:: max(1, len(quick) // 12)]:
         shape = (int(row[name]) for name in ("m", "k", "n"))
         dataflow, overlap = Dataflow(row["dataflow"]), Overlap(row["overlap"])

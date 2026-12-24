@@ -71,3 +71,29 @@ Phase 0 CI was green at `cf4eb11` before it was merged into `main` (fast-forward
 - **Decision:** the golden JSON holds the operands themselves, so TypeScript never has to imitate NumPy's random numbers.
 
 **Exit check: parity and local site passed; the live URL is left for the owner.** All 91 web tests pass, 52 of them comparing whole runs with Python and 35 comparing every register on every cycle. The production build was opened under `/systolic-lab/`: the worker loaded, play, pause, step and scrub worked, and the console was clean. The deploy workflow runs on `main` only and will fail until GitHub Pages is turned on.
+
+## Final summary
+
+| Phase | Exit check | CI |
+|---|---|---|
+| 1. OS array | Passed: 6 cycles, matches NumPy | [run](https://github.com/Hopexist/systolic-lab/actions/runs/51674851633) |
+| 2. WS array | Passed: 6 cycles, matches NumPy | [run](https://github.com/Hopexist/systolic-lab/actions/runs/51675065758) |
+| 3. Tiling and counters | Passed: whole golden table and access table | [run](https://github.com/Hopexist/systolic-lab/actions/runs/51675588917) |
+| 4. Analysis | Passed: `sweep` rebuilds everything, findings cite files | [run](https://github.com/Hopexist/systolic-lab/actions/runs/51676388641) |
+| 5. Overlapped folds | Passed: predicted formula confirmed, findings rechecked | [run](https://github.com/Hopexist/systolic-lab/actions/runs/51676822862) |
+| 6. Browser port | Parity passed. **Live URL still open**, left for the owner | [run](https://github.com/Hopexist/systolic-lab/actions/runs/51677632993) |
+
+Cycle counts for phases 1 to 3 use `overlap=none`.
+
+**Mistake found in the final review and fixed.** In Phase 4 I limited the re-simulation test to rows under 5,000 cycles to save time, which left `array_shape.csv` with no rows to check. The limit is back to 20,000, and the test now fails if it selects nothing.
+
+**Unfinished or uncertain**
+- The site is not live. Turn Pages on first (Settings > Pages > Source: GitHub Actions), then merge `phase-6-browser-port` into `main`.
+- The energy model leaves out register use inside a PE, which favours OS. See finding 7.
+- The energy costs were read from a figure about a different chip.
+- The site was checked in one desktop browser, not on a phone or for accessibility. In `overlap=shadow` mode the shadow registers are recorded but not drawn.
+- Rows above 20,000 cycles in the CSVs are checked when the sweep runs, not by the test suite.
+
+**Review first**
+1. `results/FINDINGS.md`, above all the energy assumptions in finding 7.
+2. The loops in `array_os.py` and `array_ws.py` that decide when a phase ends.

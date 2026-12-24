@@ -13,6 +13,9 @@ class EnergyCosts:
     https://arxiv.org/abs/1703.09039 (v2): 1x for a MAC, 2x to fetch from a neighbouring PE and
     6x from a 100-500 kB buffer. That figure describes a different chip, whose on-chip network is
     more elaborate than a plain register hop, so treat the hop cost as an upper estimate.
+
+    Register use inside a PE is not charged: OS updates an int32 accumulator on every MAC, WS reads
+    an int8 weight. Leaving that out favours OS, most of all when partial sums are scaled up.
     """
 
     mac: float = 1.0

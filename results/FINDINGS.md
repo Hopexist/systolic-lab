@@ -8,7 +8,7 @@ Findings 1 to 7 use **`overlap=none`**: weights load, or results drain, while th
 
 OS is faster when K > M, WS is faster when M > K, and they tie when M = K. That held for all 16 evenly divided points on an 8x8 array with N=8.
 
-It breaks for uneven sizes: 232 of the other 1,008 points disagree, 230 of them with the winner reversed. When M and K need the same number of folds, the fold count cancels out and only the streaming length is left. OS streams K, so the *smaller* K now wins. The worst case is M=1, K=8: OS takes 30 cycles, WS takes 23.
+It breaks for uneven sizes: 232 of the other 1,008 points disagree, 230 of them with the winner reversed. In 224 of them M and K need the same number of folds, so the fold count cancels out and only the streaming length is left. OS streams K, so the *smaller* K now wins. The worst case is M=1, K=8: OS takes 30 cycles, WS takes 23.
 
 Source: `crossover.csv`, `crossover_overlap-none.png`
 
@@ -59,8 +59,10 @@ Estimated energy per MAC on 8x8:
 
 - With default costs WS wins only when its weights fit in one fold (K=8).
 - Making hops ten times cheaper, or buffer accesses about four times dearer, does not change any winner.
-- Charging partial sums for being four times as wide makes OS win all four cases.
+- Charging partial sums for being four times as wide makes OS win all four cases in this model. Treat the 256, 8, 64 result as unsettled, for the reason below.
 - Faster does not mean cheaper: for 256, 32, 64, WS is faster in PLAN.md's golden table, but OS has the lower estimate.
+
+**The model leaves something out that favours OS.** It charges MACs, hops and buffer accesses, but not register use inside a PE. OS updates a 32-bit accumulator on every MAC, while WS only reads an 8-bit weight. Charging for that would narrow OS's lead everywhere and could hand 256, 8, 64 back to WS.
 
 Source: `energy.csv`, `energy_overlap-none.png`
 
