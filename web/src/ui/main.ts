@@ -45,6 +45,7 @@ const cursor = element("cursor", HTMLDivElement);
 const lanes = element("lanes", HTMLDivElement);
 const cycleText = element("cycle", HTMLOutputElement);
 const playButton = element("play", HTMLButtonElement);
+const race = element("race", HTMLParagraphElement);
 const speed = element("speed", HTMLSelectElement);
 const peRow = element("pe-row", HTMLSelectElement);
 const peCol = element("pe-col", HTMLSelectElement);
@@ -188,6 +189,10 @@ function showCycle(cycle: number): void {
     views[dataflow].state.classList.toggle("finished", finished);
     views[dataflow].canvas.setAttribute("aria-label", `${NAMES[dataflow]} array: ${text}`);
   }
+  race.textContent = DATAFLOWS.map((dataflow) => {
+    const run = runs?.[dataflow];
+    return `${dataflow.toUpperCase()} ${run?.phases[cycle] ?? "finished ✓"}`;
+  }).join(", ");
   inspect();
 }
 
@@ -228,7 +233,7 @@ function layout(): void {
   arrays.classList.toggle("stacked", stacked);
   for (const dataflow of DATAFLOWS) {
     const view = views[dataflow];
-    view.array.layout(runs[dataflow], stacked ? arrays.clientWidth : half, stacked);
+    view.array.layout(runs[dataflow], stacked ? arrays.clientWidth : half);
     drawTimeline(view.timeline, runs[dataflow], lastCycle(), lanes.clientWidth);
     const { busy, folds } = runs[dataflow];
     view.timeline.setAttribute(

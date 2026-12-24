@@ -1,5 +1,6 @@
 import type { Recording } from "../sim/record";
 import { chainsAfter, isBusy, read } from "./frame";
+import { LANES, type Lane } from "./lanes";
 import { prepare, theme } from "./theme";
 
 /** Width of the buffer blocks on the edges of the die. */
@@ -12,10 +13,8 @@ const TOP = 2 * TOP_BUFFER + 2 + GAP;
 export const MIN_CELL = 28;
 const MAX_CELL = 96;
 const MAX_ARRAY_HEIGHT = 480;
-/** Stacked arrays stay short enough for a phone to show both, so you see which finishes first. */
-const MAX_STACKED_HEIGHT = 208;
 /** Smaller cells show marks without numbers; the inspector still gives the values. */
-const MIN_NUMBER_CELL = 52;
+const MIN_NUMBER_CELL = 60;
 
 type Axis = "x" | "y";
 
@@ -45,10 +44,9 @@ export class ArrayView {
     return MARGIN + cols * cell + 2;
   }
 
-  layout(run: Recording, available: number, stacked: boolean): void {
+  layout(run: Recording, available: number): void {
     const { rows, cols } = run.config;
-    const height = stacked ? MAX_STACKED_HEIGHT : MAX_ARRAY_HEIGHT;
-    const fit = Math.min((available - MARGIN - 2) / cols, height / rows);
+    const fit = Math.min((available - MARGIN - 2) / cols, MAX_ARRAY_HEIGHT / rows);
     this.cell = Math.floor(Math.min(MAX_CELL, Math.max(MIN_CELL, fit)));
     const width = ArrayView.widthFor(cols, this.cell);
     this.context = prepare(this.canvas, width, TOP + rows * this.cell + MARGIN);
@@ -116,9 +114,9 @@ export class ArrayView {
     const isOs = dataflow === "os";
     const across = this.tag(context, "x", theme.a);
     const down = this.tag(context, "y", isOs ? theme.b : theme.c);
-    this.flow(run, "a", "a", cycle, moved, "x", [0.16, 0.5], across);
+    this.flow(run, "a", "a", cycle, moved, LANES.right, across);
     const passing = isOs ? "b" : "psum";
-    this.flow(run, passing, passing, cycle, moved, "y", [0.5, 0.15], down);
+    this.flow(run, passing, passing, cycle, moved, LANES.down, down);
 
     const stays = isOs ? theme.c : theme.b;
     const square = this.square(context, stays);
@@ -127,8 +125,8 @@ export class ArrayView {
       // Weights are still in their PEs once the array has finished.
       const at = bus === "weight" ? Math.min(cycle, last) : cycle;
       const inShadow = bus === "shadow";
-      const place = inShadow ? ([0.85, 0.22] as const) : ([0.5, 0.5] as const);
-      this.flow(run, bus, source, at, slides ? moved : 0, "y", place, inShadow ? chip : square);
+      const lane = inShadow ? LANES.shadow : LANES.still;
+      this.flow(run, bus, source, at, slides ? moved : 0, lane, inShadow ? chip : square);
     }
 
     context.strokeStyle = theme.ink;
@@ -142,7 +140,7 @@ export class ArrayView {
   /**
    * Paint one register bank, part of the way to its next cycle.
    *
-   * Values of `source` slide one PE along `axis`, and the edge sends in what the first PE will hold
+   * Values of `source` slide one PE along their lane, and the edge sends in what the first PE will hold
    * next. With a null source the old values wait in place for the clock edge that replaces them.
    */
   private flow(
@@ -151,11 +149,12 @@ export class ArrayView {
     source: string | null,
     cycle: number,
     moved: number,
-    axis: Axis,
-    [dx, dy]: readonly [number, number],
+    { x: dx, y: dy, moves }: Lane,
     mark: Mark,
   ): void {
     const { rows, cols } = run.config;
+    // Load and drain chains run down the array, through the centre when there is no shadow bank.
+    const axis: Axis = moves ?? "y";
     type Value = [x: number, y: number, value: number];
     const [solid, leaving, entering]: Value[][] = [[], [], []];
     const place = (row: number, col: number, shift: number, value: number): Value => [
@@ -234,7 +233,8 @@ export class ArrayView {
   private tag(context: CanvasRenderingContext2D, axis: Axis, color: string): Mark {
     const { cell } = this;
     const point = cell * 0.07;
-    const [w, h] = [cell * (axis === "x" ? 0.3 : 0.4), cell * 0.24];
+    const lane = axis === "x" ? LANES.right : LANES.down;
+    const [w, h] = [cell * lane.width, cell * lane.height];
     const right = (x: number, y: number) => {
       context.moveTo(x - w / 2, y - h / 2);
       context.lineTo(x + w / 2 - point, y - h / 2);
@@ -256,14 +256,14 @@ export class ArrayView {
       color,
       outlined: false,
       textSize: cell * 0.17,
-      textWidth: w - 4,
+      textWidth: w - 2,
       textOffset: axis === "x" ? [-point / 3, 0] : [0, -point / 3],
     };
   }
 
   /** A value that stays put. */
   private square(context: CanvasRenderingContext2D, color: string): Mark {
-    const size = this.cell * 0.36;
+    const size = this.cell * LANES.still.width;
     return {
       trace: (x, y) => context.rect(x - size / 2, y - size / 2, size, size),
       color,
@@ -275,11 +275,11 @@ export class ArrayView {
   }
 
   /**
-   * A shadow register: outlined, because it takes no part in this fold's MACs, and in the corner
-   * that no moving value crosses.
+   * A shadow register: outlined, because it takes no part in this fold's MACs, and in a lane
+   * of its own.
    */
   private chip(context: CanvasRenderingContext2D, color: string): Mark {
-    const [w, h] = [this.cell * 0.27, this.cell * 0.22];
+    const [w, h] = [this.cell * LANES.shadow.width, this.cell * LANES.shadow.height];
     return {
       trace: (x, y) => context.rect(x - w / 2, y - h / 2, w, h),
       color,

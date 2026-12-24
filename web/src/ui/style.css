@@ -357,6 +357,11 @@ canvas {
   font-weight: 600;
 }
 
+/* Phones only: the stacked arrays do not fit on screen together, so say how both are doing. */
+#race {
+  display: none;
+}
+
 .hint {
   margin-left: auto;
 }
@@ -592,7 +597,7 @@ footer {
 @media (max-width: 700px) {
   html {
     /* Keeps a focused control clear of the sticky transport. */
-    scroll-padding-bottom: 7.5rem;
+    scroll-padding-bottom: 9.5rem;
   }
 
   body {
@@ -601,6 +606,11 @@ footer {
 
   .hint {
     display: none;
+  }
+
+  #race {
+    display: block;
+    flex-basis: 100%;
   }
 
   .result-body {

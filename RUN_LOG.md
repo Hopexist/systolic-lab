@@ -144,3 +144,9 @@ The merge into `main` succeeded, but the deploy failed because GitHub Pages is s
 - **Not solved in three attempts:** with the CPU slowed 4x, 16x16 ran at 44 to 68 fps across runs. Drawing each kind of mark as one path helped (34 before). The rest is spread over drawing, paint and layout.
 - **Not met:** "live site updated". Pages is off and this branch is not merged.
 - **Decision:** tested in Edge, because Chrome is not installed and Playwright's own browser would have been a system-wide download. Firefox and Safari are untested.
+
+## Phase 8
+
+Start: Thu Dec 24 18:30:55 EST 2026. The owner confirmed direction A.
+
+- **Phone readability.** Moving tags used to slide through the centre value. Each kind of value now has its own lane (`web/src/ui/lanes.ts`), and `lanes.test.ts` checks that no two marks touch at any point of a cycle. Cells at 375 px grew from 52 to 76 px. The two arrays no longer fit on a phone screen together, so the sticky controls now say what each is doing.
