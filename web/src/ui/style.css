@@ -1,0 +1,67 @@
+/* Plain on purpose: Phase 7 sets the visual design. */
+body {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1rem;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #191919;
+  background: #ffffff;
+}
+
+form,
+.controls,
+.arrays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.arrays {
+  gap: 2rem;
+  align-items: start;
+}
+
+figure {
+  margin: 1rem 0;
+  max-width: 100%;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+label {
+  display: grid;
+}
+
+input[type="number"] {
+  width: 5rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  min-height: 2rem;
+}
+
+.controls label:has(#scrubber) {
+  flex: 1 1 16rem;
+}
+
+caption {
+  text-align: left;
+  font-weight: bold;
+}
+
+th,
+td {
+  padding: 0.2rem 1rem 0.2rem 0;
+  text-align: right;
+}
+
+th:first-child {
+  text-align: left;
+}

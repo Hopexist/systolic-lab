@@ -59,3 +59,15 @@ Phase 0 CI was green at `cf4eb11` before it was merged into `main` (fast-forward
 - **Decision:** the whole array swaps banks at once at a fold boundary, as PLAN.md's prediction assumes. A swap that follows the wavefront could also hide the skew, but that is a different design and is not modelled.
 
 **Exit check: passed.** Products are correct, the predicted formula is confirmed, and all seven Phase 4 findings were rechecked with `overlap=shadow`. Two change: array shape and the largest batch (see `results/FINDINGS.md`). The `overlap=none` rows did not change.
+
+## Phase 6: browser port
+
+- **Files:** `golden.py` and CLI `export-golden`; `web/src/sim/` (port, no DOM), `web/src/worker.ts`, `web/src/ui/` (plain controls and canvas), `web/tests/`, a web job in `ci.yml`, `deploy.yml`.
+- **Tests:** TypeScript against the Python JSON for product, cycles, MACs, accesses, hops, losses, phases and busy PEs per cycle, plus every register on small cases. A Python test regenerates the JSON and compares it with the committed files.
+- **Risks:** the wrong base path breaking the worker once deployed; a Windows lockfile missing Linux packages; long paths on this machine.
+- **Decision:** arrays up to 16x16 whose run is at most 5,000 cycles are simulated and animated. Anything larger shows the closed-form numbers, labelled "analytical".
+
+- **Decision:** `skipLibCheck` is on in `tsconfig.json`. Vite's own type files need `@types/node`, which this run was not cleared to install. Project code is still checked in strict mode.
+- **Decision:** the golden JSON holds the operands themselves, so TypeScript never has to imitate NumPy's random numbers.
+
+**Exit check: parity and local site passed; the live URL is left for the owner.** All 91 web tests pass, 52 of them comparing whole runs with Python and 35 comparing every register on every cycle. The production build was opened under `/systolic-lab/`: the worker loaded, play, pause, step and scrub worked, and the console was clean. The deploy workflow runs on `main` only and will fail until GitHub Pages is turned on.

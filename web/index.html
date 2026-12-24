@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Watch a systolic array multiply matrices, cycle by cycle." />
+    <link rel="icon" href="data:," />
+    <title>systolic-lab</title>
+  </head>
+  <body>
+    <h1>systolic-lab</h1>
+    <p>
+      One matrix product, <b>C[M×N] = A[M×K] × B[K×N]</b>, on two systolic arrays that share a clock.
+      One keeps the outputs in place, the other keeps the weights in place.
+    </p>
+
+    <form id="settings">
+      <label>Rows <input name="rows" type="number" min="1" max="256" value="4" required /></label>
+      <label>Columns <input name="cols" type="number" min="1" max="256" value="4" required /></label>
+      <label>M <input name="m" type="number" min="1" max="4096" value="16" required /></label>
+      <label>K <input name="k" type="number" min="1" max="4096" value="4" required /></label>
+      <label>N <input name="n" type="number" min="1" max="4096" value="4" required /></label>
+      <label>
+        Load and drain
+        <select name="overlap">
+          <option value="none">Separate (overlap=none)</option>
+          <option value="shadow">Hidden (overlap=shadow)</option>
+        </select>
+      </label>
+      <button>Run</button>
+    </form>
+    <p id="message" role="status"></p>
+
+    <section id="player" aria-label="Animation" hidden>
+      <div class="controls">
+        <button id="back" type="button">Step back</button>
+        <button id="play" type="button">Play</button>
+        <button id="forward" type="button">Step forward</button>
+        <label>
+          Speed
+          <select id="speed">
+            <option value="2">2 cycles/s</option>
+            <option value="8" selected>8 cycles/s</option>
+            <option value="30">30 cycles/s</option>
+          </select>
+        </label>
+        <label>
+          <output id="cycle" for="scrubber"></output>
+          <input id="scrubber" type="range" min="0" value="0" aria-label="Cycle" />
+        </label>
+      </div>
+      <div class="arrays">
+        <figure>
+          <figcaption><b>Output-stationary</b></figcaption>
+          <p id="os-state"></p>
+          <div class="scroll">
+            <canvas id="os-array" role="img" aria-label="Output-stationary array registers"></canvas>
+          </div>
+        </figure>
+        <figure>
+          <figcaption><b>Weight-stationary</b></figcaption>
+          <p id="ws-state"></p>
+          <div class="scroll">
+            <canvas id="ws-array" role="img" aria-label="Weight-stationary array registers"></canvas>
+          </div>
+        </figure>
+      </div>
+      <p>
+        In each PE, the bold centre value stays put: a partial sum on the left array, a weight on the
+        right. The top value moves down and the bottom-left value (A) moves right. A shaded cell with
+        a double border is doing a MAC. Arrays wider than 12 columns show busy cells only.
+      </p>
+    </section>
+
+    <table>
+      <caption id="caption"></caption>
+      <thead>
+        <tr>
+          <th scope="col">Count</th>
+          <th scope="col">Output-stationary</th>
+          <th scope="col">Weight-stationary</th>
+        </tr>
+      </thead>
+      <tbody id="results"></tbody>
+    </table>
+
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>
