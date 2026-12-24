@@ -2,6 +2,7 @@
 
 import argparse
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 
@@ -21,6 +22,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     run_parser.add_argument("--seed", type=int, default=0)
     run_parser.add_argument("--trace", action="store_true", help="print registers every cycle")
     run_parser.set_defaults(command=_run)
+
+    sweep_parser = commands.add_parser("sweep", help="rebuild every CSV and figure in results/")
+    sweep_parser.set_defaults(command=_sweep)
 
     args = parser.parse_args(argv)
     args.command(args)
@@ -52,13 +56,23 @@ def _run(args: argparse.Namespace) -> None:
     print(f"  A / B reads       {trace.a_reads:,} / {trace.b_reads:,}")
     print(f"  C writes          {trace.c_writes:,}")
     print(f"  partial-sum reads {trace.psum_reads:,}")
-    print(f"  register hops     {trace.hops:,}")
+    print(f"  register hops     {trace.hops:,} operand, {trace.psum_hops:,} partial-sum")
     print(
         f"  PE-cycles lost    skew {trace.lost_skew / pe_cycles:.2%}, "
         f"load/drain {trace.lost_load_drain / pe_cycles:.2%}, "
         f"unfilled PEs {trace.lost_unfilled / pe_cycles:.2%}"
     )
     print("  product           matches NumPy")
+
+
+def _sweep(_: argparse.Namespace) -> None:
+    # Imported here because it needs matplotlib, which the simulator itself does not.
+    from systolic.sweep import sweep
+
+    results = Path("results")
+    sweep(results)
+    for path in sorted(results.iterdir()):
+        print(path.as_posix())
 
 
 def _print_cycle(registers: Registers, trace: Trace) -> None:

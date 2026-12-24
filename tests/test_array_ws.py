@@ -38,7 +38,7 @@ def test_2x2_register_states_match_hand_calculation() -> None:
     assert trace.busy == [0, 0, 1, 3, 3, 1]
     assert trace.phases == ["load"] * 2 + ["compute"] * 4
     # Load: row 0 latches one weight per column, row 1 two. A: 4 x 2 columns. Psums: 4 x 2 rows.
-    assert trace.hops == 6 + 8 + 8
+    assert (trace.hops, trace.psum_hops) == (6 + 8, 8)
     assert out.tolist() == [[19, 22], [43, 50]]
 
 

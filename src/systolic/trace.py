@@ -18,7 +18,8 @@ class Trace:
     busy: list[int] = field(default_factory=list)
     phases: list[Phase] = field(default_factory=list)
     macs: int = 0
-    hops: int = 0
+    hops: int = 0  # int8 operands
+    psum_hops: int = 0  # int32 partial sums
     a_reads: int = 0
     b_reads: int = 0
     c_writes: int = 0

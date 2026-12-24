@@ -38,3 +38,15 @@ Phase 0 CI was green at `cf4eb11` before it was merged into `main` (fast-forward
 - **Decision:** `run` checks the product against NumPy in int64, so an int32 accumulator overflow is reported as a wrong product instead of passing silently.
 
 **Exit check: passed.** All 8 golden rows and both access rows match (`overlap=none`). Cycles, MACs, accesses, hops and losses equal the closed forms on 2,400 random cases.
+
+## Phase 4: analysis
+
+- **Files:** `energy.py`, `sweep.py`, CLI `sweep`, `results/*.csv`, `results/*.png`, `results/FINDINGS.md`. Matplotlib joins the `dev` extra so the documented setup can run `sweep`.
+- **Tests:** energy arithmetic by hand; a tiny sweep writes a CSV whose loss shares sum to 100%; committed CSV rows are re-simulated.
+- **Risks:** slow sweeps (largest cases timed first, then run in a process pool); findings drifting from the data.
+- **Decision:** every swept point is simulated; no result comes from the closed forms.
+- **Decision:** int32 partial-sum hops are counted apart from int8 operand hops, so the energy study can test the cost of wider values.
+- **Energy source, opened and read:** Sze et al., arXiv 1703.09039v2, Fig. 22 (credited there to the Eyeriss paper, ISCA 2016): MAC 1x, neighbouring PE 2x, 100-500 kB buffer 6x. The numbers exist only in the image, so I read them from it.
+- **Decision:** the dense-layer experiment uses a 32x32 array, the crossover map 8x8 with N=8.
+
+**Exit check: passed.** `python -m systolic sweep` rebuilds 7 CSVs and 7 figures in about 17 s, and each finding in `results/FINDINGS.md` names its source file.

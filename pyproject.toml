@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = ["numpy"]
 
 [project.optional-dependencies]
-dev = ["mypy", "pytest", "ruff"]
+dev = ["matplotlib", "mypy", "pytest", "ruff"]
 
 [tool.setuptools.package-data]
 systolic = ["py.typed"]

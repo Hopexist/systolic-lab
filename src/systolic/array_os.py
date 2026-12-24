@@ -82,4 +82,4 @@ class OSArray:
         self.chain = bus_from_top(empty_bus(self.shape[1]), self.chain)
         self.chain_full = np.concatenate(([False], self.chain_full[:-1]))
         self.trace.c_writes += columns.size
-        self.trace.hops += int(np.count_nonzero(self.chain.valid))
+        self.trace.psum_hops += int(np.count_nonzero(self.chain.valid))

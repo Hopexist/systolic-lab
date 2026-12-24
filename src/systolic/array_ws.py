@@ -88,7 +88,8 @@ class WSArray:
             if accumulate:
                 self.trace.psum_reads += int(np.count_nonzero(psum_edge.valid))
             self.trace.c_writes += columns.size
-            self.trace.hops += int(np.count_nonzero(a_in.valid) + np.count_nonzero(psum_in.valid))
+            self.trace.hops += int(np.count_nonzero(a_in.valid))
+            self.trace.psum_hops += int(np.count_nonzero(psum_in.valid))
             self.trace.tick("compute", fire, self.registers)
             cycle += 1
         self.trace.end_compute()

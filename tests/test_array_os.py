@@ -38,7 +38,7 @@ def test_2x2_register_states_match_hand_calculation() -> None:
     assert trace.busy == [1, 3, 3, 1, 0, 0]
     assert trace.phases == ["compute"] * 4 + ["drain"] * 2
     # A: 4 values x 2 columns, B: 4 values x 2 rows, drain: the top row moves down once.
-    assert trace.hops == 8 + 8 + 2
+    assert (trace.hops, trace.psum_hops) == (8 + 8, 2)
     assert out.tolist() == [[19, 22], [43, 50]]
 
 

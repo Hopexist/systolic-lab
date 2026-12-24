@@ -16,6 +16,7 @@ class Estimate:
     cycles: int
     macs: int
     hops: int
+    psum_hops: int
     a_reads: int
     b_reads: int
     c_writes: int
@@ -37,17 +38,21 @@ def estimate(config: ArrayConfig, m: int, k: int, n: int) -> Estimate:
     # Summed over folds, the PEs that hold work are exactly the elements that stay put.
     occupied = held * n
 
-    # A crosses every column, the other moving operand crosses every row.
-    hops = m * k * cols * col_folds + steps * n * rows * row_folds
+    # A crosses every column, the other moving value crosses every row.
+    hops = m * k * cols * col_folds
+    crossing_rows = steps * n * rows * row_folds
     if is_os:
-        hops += n * sum(rows - 1 - i % rows for i in range(held))
+        hops += crossing_rows
+        psum_hops = n * sum(rows - 1 - i % rows for i in range(held))
     else:
         hops += n * sum(1 + i % rows for i in range(held))
+        psum_hops = crossing_rows
 
     return Estimate(
         cycles=folds * compute + load_drain,
         macs=m * k * n,
         hops=hops,
+        psum_hops=psum_hops,
         a_reads=m * k * col_folds,
         b_reads=k * n * (row_folds if is_os else 1),
         c_writes=m * n * (1 if is_os else row_folds),
