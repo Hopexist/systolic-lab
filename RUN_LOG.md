@@ -1,0 +1,21 @@
+# Run log: Phases 1 to 6
+
+Unattended run. START: Thu Dec 24 16:58:25 EST 2026.
+
+Phase 0 CI was green at `cf4eb11` before it was merged into `main` (fast-forward).
+
+## Decisions that apply to every phase
+
+- **Phases end on control tokens, not loop bounds.** Every array row gets a `slot` bit with each operand, padding included. Compute ends when no slot can enter another PE. Load ends when the first token reaches the bottom row; drain ends when the chain is empty. The latency formula therefore never appears in the simulator, and partly filled tiles cost full latency without a special case.
+- **A MAC uses the values arriving on the wires this cycle**, then the PE latches them. That is what makes PE(i,j) fire at `i + j + t`.
+- **State is whole-array NumPy registers.** Each cycle builds new arrays from old ones and then swaps them in, which is two-phase clocking.
+- **Register hop:** one valid value latched into a PE register from a neighbour or the array edge. Load and drain shifts count.
+- **Lost PE-cycles:** load/drain is every PE during load-only or drain-only cycles. During compute, idle PEs that do at least one MAC in the fold are skew; PEs that never do one are unfilled.
+
+## Phase 1: output-stationary array
+
+- **Files:** `pe.py` (buses and shifting), `trace.py` (counters, state printing), `array_os.py` (one fold).
+- **Tests:** hand-derived 2x2 register states for each cycle, random tiles against NumPy, partial tiles, int8 extremes, zeros still count as MACs.
+- **Risks:** values crossing two PEs per cycle; int8 products wrapping before accumulation.
+
+**Exit check: passed.** 2x2x2 on a 2x2 array takes 6 cycles (`overlap=none`) and matches NumPy. Every register state also matches the hand-worked table in `tests/test_array_os.py`.
