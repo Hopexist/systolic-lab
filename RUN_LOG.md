@@ -28,3 +28,13 @@ Phase 0 CI was green at `cf4eb11` before it was merged into `main` (fast-forward
 - **Decision:** partial sums from an earlier K fold re-enter at the top of the array, skewed like any other input, and each one counts as a buffer read. The first K fold injects zeros and reads nothing.
 
 **Exit check: passed.** The same 2x2x2 case takes 6 cycles (`overlap=none`) and matches NumPy.
+
+## Phase 3: tiling and counters
+
+- **Files:** `scheduler.py` (folds, product check, public `run`), `analytical.py` (closed forms), `__main__.py` (CLI `run`).
+- **Tests:** golden table and access table from PLAN.md, 1,200 random shapes in both dataflows against the closed forms, a corrupted product must raise, simulator modules must not import `analytical`.
+- **Risks:** partial sums overwritten between K folds; utilization divided by occupied PEs instead of all PEs.
+- **Decision:** the closed forms also cover register hops and the three loss categories, so every counter the simulator reports has an independent check.
+- **Decision:** `run` checks the product against NumPy in int64, so an int32 accumulator overflow is reported as a wrong product instead of passing silently.
+
+**Exit check: passed.** All 8 golden rows and both access rows match (`overlap=none`). Cycles, MACs, accesses, hops and losses equal the closed forms on 2,400 random cases.
