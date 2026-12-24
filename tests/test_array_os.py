@@ -72,3 +72,13 @@ def test_valid_zeros_are_macs_and_padding_is_not() -> None:
     _, trace, _ = run_fold(zeros, zeros, 4, 4)
 
     assert trace.macs == 8
+
+
+def test_operands_have_left_the_array_when_drain_starts() -> None:
+    ones = np.ones((2, 2), dtype=np.int8)
+
+    _, trace, frames = run_fold(ones, ones, 2, 2)
+
+    first_drain = frames[trace.phases.index("drain")]
+    assert not first_drain["a"].any()
+    assert not first_drain["b"].any()

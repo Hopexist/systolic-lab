@@ -19,3 +19,12 @@ Phase 0 CI was green at `cf4eb11` before it was merged into `main` (fast-forward
 - **Risks:** values crossing two PEs per cycle; int8 products wrapping before accumulation.
 
 **Exit check: passed.** 2x2x2 on a 2x2 array takes 6 cycles (`overlap=none`) and matches NumPy. Every register state also matches the hand-worked table in `tests/test_array_os.py`.
+
+## Phase 2: weight-stationary array
+
+- **Files:** `array_ws.py` (one fold); `array_os.py` (operands now visibly leave the edge registers before drain; display only, no count changes).
+- **Tests:** hand-derived 2x2 states, random tiles against NumPy, partial tiles, partial sums carried in from an earlier fold, int8 extremes.
+- **Risks:** weights loaded upside down; outputs not de-skewed; M and K swapped (non-square random tiles catch this).
+- **Decision:** partial sums from an earlier K fold re-enter at the top of the array, skewed like any other input, and each one counts as a buffer read. The first K fold injects zeros and reads nothing.
+
+**Exit check: passed.** The same 2x2x2 case takes 6 cycles (`overlap=none`) and matches NumPy.

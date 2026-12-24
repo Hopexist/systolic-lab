@@ -43,8 +43,7 @@ class OSArray:
     def _compute(self, a: Int8Matrix, b: Int8Matrix) -> None:
         rows, cols = self.shape
         west, north = skew(a.T, rows), skew(b, cols)
-        # The previous fold's last operands have moved past the far edges by now.
-        self.a = self.b = self.acc = empty_bus(rows, cols)
+        self.acc = empty_bus(rows, cols)
         slot = np.zeros(self.shape, dtype=np.bool_)
         cycle = 0
         # Keep clocking while an operand slot is still outside, or has another PE to reach.
@@ -64,6 +63,8 @@ class OSArray:
             self.trace.tick("compute", fire, self.registers)
             cycle += 1
         self.trace.end_compute()
+        # Only the far-edge PEs still hold operands, and those leave on the next clock edge.
+        self.a = self.b = empty_bus(rows, cols)
 
     def _start_drain(self, out: Int32Matrix) -> None:
         self.chain = self.acc
