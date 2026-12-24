@@ -142,10 +142,12 @@ def _utilization_lines(cases: Sequence[Case], data: Data, axis: str, label: str)
         y = [100 * data[case]["useful"] for case in own]
         style = "-" if dataflow is Dataflow.OS else "--"
         axes.plot(x, y, style, color=COLORS[dataflow], linewidth=2, label=NAMES[dataflow])
+        if axis == "m":
+            axes.plot(x, y, ".", color=COLORS[dataflow], markersize=5)
     first = cases[0]
     if axis == "m":
         axes.set_xscale("log", base=2)
-        ticks = sorted({case.m for case in cases})
+        ticks = sorted({case.m for case in cases if case.m.bit_count() == 1})
         axes.set_xticks(ticks, [str(tick) for tick in ticks])
         fixed = f"K={first.k}, N={first.n}"
     else:

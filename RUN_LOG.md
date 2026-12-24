@@ -97,3 +97,7 @@ Cycle counts for phases 1 to 3 use `overlap=none`.
 **Review first**
 1. `results/FINDINGS.md`, above all the energy assumptions in finding 7.
 2. The loops in `array_os.py` and `array_ws.py` that decide when a phase ends.
+
+## Follow-up: batch sweep corrected
+
+START: Thu Dec 24 17:51:41 EST 2026. The Phase 5 note above said overlap changes the conclusion for the largest batch. That was wrong: the sweep stopped at 1024, just short of the new crossover. Adding 513, 641, 960, 992, 1056, 1088 and 2048 shows that overlap moves the crossover from about 992 to about 1088. Finding 5 and its overlap row are corrected.

@@ -30,9 +30,13 @@ On 8x8 with M=64, K=32, going from N=8 to N=9 doubles the cycles in both dataflo
 
 Source: `edge_waste.csv`, `edge_waste_overlap-none.png`
 
-## 5. Small batches of a dense layer favour OS
+## 5. A dense layer favours OS until the batch is large
 
-For a 784 to 128 layer on 32x32, OS at batch 1 takes 3,512 cycles and WS takes 9,500. WS only pulls ahead at batch 1024, the largest tested: 111,800 cycles against 112,384. OS costs the same 3,512 cycles for any batch up to 32, because the batch fills array rows.
+For a 784 to 128 layer on 32x32, OS at batch 1 takes 3,512 cycles and WS takes 9,500. OS costs the same 3,512 cycles for any batch up to 32, because the batch fills array rows.
+
+WS catches up slowly, because a longer batch spreads its weight loads over more work. Among batches that fill the OS array exactly (multiples of 32), OS still leads by 40 cycles at 960 and WS leads by 272 at 992. By 2048 WS is well ahead, 214,200 cycles against 224,768.
+
+WS can also win earlier, when the last OS fold is mostly empty. Batch 641 is 20 full folds of 32 plus one row, and that one row costs OS a full set of folds. WS wins there by 252 cycles, 73,500 against 73,752, although it loses at 960. Batch 513 has the same one-row remainder, but WS is still too far behind to profit: OS leads by 996.
 
 Source: `batch_size.csv`, `batch_size_overlap-none.png`
 
@@ -76,7 +80,7 @@ These use **`overlap=shadow`**. PLAN.md's hand-derived formula, `folds * (T + ro
 | 2. Array size | **Holds.** Useful work still falls, from 95.5% at 4x4 to 47.4% at 64x64. Skew is now nearly all of the loss. |
 | 3. Array shape | **Changes.** 16x16 is now the clear best at 10,128 cycles, and wide barely beats tall: 10,632 for 8x32 against 10,656 for 32x8. The advantage of wide arrays came from load and drain time. |
 | 4. Edge waste | **Holds.** N=8 to N=9 takes WS from 80.0% to 45.6% and OS from 68.1% to 38.7%. |
-| 5. Batch size | **Changes at the end.** OS now leads at every batch tested. At 1024 it takes 108,320 cycles and WS takes 108,632. At batch 1 the gap narrows, 3,416 against 6,332. |
+| 5. Batch size | **Holds, but the crossover moves.** For multiples of 32 it shifts from between 960 and 992 to between 1056 and 1088: OS leads by 128 cycles at 1056, WS by 56 at 1088. By 2048 WS leads 211,032 to 216,608. The mostly empty last OS fold now decides both 513, where WS wins by 28, and 641, where it wins by 764. At batch 1 the gap narrows, 3,416 against 6,332. |
 | 6. Buffer traffic | **Identical.** Overlap changes when values move, not how many. |
 | 7. Energy estimate | **Identical**, for the same reason. The model leaves out the cost of the shadow registers themselves, so it flatters this mode. |
 

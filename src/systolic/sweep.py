@@ -78,13 +78,15 @@ def write_csv(path: Path, cases: Sequence[Case], data: Mapping[Case, Summary]) -
 
 def experiments() -> dict[str, list[Case]]:
     """Cases for each results/<name>.csv, in the order of the Phase 4 list in PLAN.md."""
+    # Powers of two, then sizes around the crossover and just past a full 32-row fold.
+    batches = sorted({2**i for i in range(12)} | {513, 641, 960, 992, 1056, 1088})
     # (rows, cols, M, K, N)
     shapes: dict[str, list[tuple[int, int, int, int, int]]] = {
         "crossover": [(8, 8, m, k, 8) for m in range(1, 33) for k in range(1, 33)],
         "array_size": [(size, size, 128, 128, 128) for size in (4, 8, 16, 32, 64)],
         "array_shape": [(rows, 256 // rows, 128, 128, 128) for rows in (4, 8, 16, 32, 64)],
         "edge_waste": [(8, 8, 64, 32, n) for n in range(1, 33)],
-        "batch_size": [(32, 32, 2**i, 784, 128) for i in range(11)],
+        "batch_size": [(32, 32, m, 784, 128) for m in batches],
         "traffic": [(8, 8, m, k, 8) for m in range(8, 129, 8) for k in range(8, 129, 8)],
         "energy": [
             (8, 8, *workload)
