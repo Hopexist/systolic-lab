@@ -6,7 +6,7 @@ Only tests and analysis may import this module.
 from dataclasses import dataclass
 from math import ceil
 
-from systolic.config import ArrayConfig, Dataflow
+from systolic.config import ArrayConfig, Dataflow, Overlap
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,8 @@ def estimate(config: ArrayConfig, m: int, k: int, n: int) -> Estimate:
     folds = row_folds * col_folds
     skew = rows + cols - 2
     compute = steps + skew
-    load_drain = rows * folds
+    # Shadow registers hide every load but the first, or every drain but the last.
+    load_drain = rows * (folds if config.overlap is Overlap.NONE else 1)
     # Summed over folds, the PEs that hold work are exactly the elements that stay put.
     occupied = held * n
 

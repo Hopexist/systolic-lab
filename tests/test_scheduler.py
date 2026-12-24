@@ -8,7 +8,7 @@ import pytest
 import systolic
 from systolic.analytical import estimate
 from systolic.array_os import OSArray
-from systolic.config import ArrayConfig, Dataflow
+from systolic.config import ArrayConfig, Dataflow, Overlap
 from systolic.scheduler import ProductMismatchError, Result, run
 
 GOLDEN = [
@@ -63,23 +63,28 @@ def test_golden_buffer_accesses(dataflow: Dataflow, accesses: tuple[int, ...]) -
     assert (trace.a_reads, trace.b_reads, trace.c_writes, trace.psum_reads) == accesses
 
 
+@pytest.mark.parametrize("overlap", Overlap)
 @pytest.mark.parametrize("dataflow", Dataflow)
-def test_random_shapes_match_closed_forms(dataflow: Dataflow) -> None:
+def test_random_shapes_match_closed_forms(dataflow: Dataflow, overlap: Overlap) -> None:
     rng = np.random.default_rng(3)
     for seed in range(1200):
         rows, cols = (int(x) for x in rng.integers(1, 7, 2))
         m, k, n = (int(x) for x in rng.integers(1, 13, 3))
-        result = simulate(ArrayConfig(rows, cols, dataflow), m, k, n, seed)
+        result = simulate(ArrayConfig(rows, cols, dataflow, overlap), m, k, n, seed)
 
         assert_matches_closed_forms(result, m, k, n)
         assert sum(result.trace.busy) == result.trace.macs
 
 
+@pytest.mark.parametrize("overlap", Overlap)
 @pytest.mark.parametrize("dataflow", Dataflow)
 @pytest.mark.parametrize("rows,cols", [(1, 1), (1, 7), (7, 1)])
-def test_thin_arrays_match_closed_forms(dataflow: Dataflow, rows: int, cols: int) -> None:
+def test_thin_arrays_match_closed_forms(
+    dataflow: Dataflow, overlap: Overlap, rows: int, cols: int
+) -> None:
     for shape in [(1, 1, 1), (1, 9, 5), (9, 1, 5), (9, 5, 1), (8, 9, 10)]:
-        assert_matches_closed_forms(simulate(ArrayConfig(rows, cols, dataflow), *shape), *shape)
+        config = ArrayConfig(rows, cols, dataflow, overlap)
+        assert_matches_closed_forms(simulate(config, *shape), *shape)
 
 
 @pytest.mark.parametrize("dataflow", Dataflow)
@@ -136,3 +141,60 @@ def test_simulator_never_uses_the_closed_forms() -> None:
     package = Path(systolic.__file__).parent
     for name in ["config", "pe", "trace", "array_os", "array_ws", "scheduler"]:
         assert not re.search("analytical", (package / f"{name}.py").read_text("utf-8")), name
+
+
+@pytest.mark.parametrize("dataflow", Dataflow)
+def test_golden_overlapped_folds_match_the_hand_derived_prediction(dataflow: Dataflow) -> None:
+    result = simulate(ArrayConfig(8, 8, dataflow, Overlap.SHADOW), 64, 64, 64)
+
+    assert result.trace.cycles == 5000
+    assert round(100 * result.utilization, 2) == 81.92
+
+
+def test_os_shadow_registers_drain_while_the_next_fold_computes() -> None:
+    frames: list[tuple[str, list[list[int]], list[list[int]]]] = []
+    a = np.array([[1, 2], [3, 4]], dtype=np.int8)
+    b = np.array([[5, 6, 1], [7, 8, 1]], dtype=np.int8)
+
+    run(
+        ArrayConfig(2, 2, Dataflow.OS, Overlap.SHADOW),
+        a,
+        b,
+        lambda regs, trace: frames.append(
+            (trace.phases[-1], regs["acc"].data.tolist(), regs["shadow"].data.tolist())
+        ),
+    )
+
+    # Fold 1 takes cycles 0-3. In cycle 4 its rows move down while fold 2 does its first MAC.
+    assert frames[4] == ("compute", [[1, 0], [0, 0]], [[0, 0], [19, 22]])
+    assert [phase for phase, _, _ in frames] == ["compute"] * 8 + ["drain"] * 2
+
+
+def test_ws_shadow_registers_load_while_the_current_fold_computes() -> None:
+    frames: list[tuple[str, list[list[int]], list[list[int]]]] = []
+    a = np.array([[1, 2], [3, 4]], dtype=np.int8)
+    b = np.array([[5, 6, 1], [7, 8, 9]], dtype=np.int8)
+
+    run(
+        ArrayConfig(2, 2, Dataflow.WS, Overlap.SHADOW),
+        a,
+        b,
+        lambda regs, trace: frames.append(
+            (trace.phases[-1], regs["weight"].data.tolist(), regs["shadow"].data.tolist())
+        ),
+    )
+
+    # Cycles 0-1 load fold 1. Fold 2's column enters bottom row first during fold 1's compute.
+    assert frames[2] == ("compute", [[5, 6], [7, 8]], [[9, 0], [0, 0]])
+    assert frames[3] == ("compute", [[5, 6], [7, 8]], [[1, 0], [9, 0]])
+    assert frames[6][:2] == ("compute", [[1, 0], [9, 0]])
+    assert [phase for phase, _, _ in frames] == ["load"] * 2 + ["compute"] * 8
+
+
+def test_single_pe_dataflows_tie_once_load_and_drain_are_hidden() -> None:
+    cycles = {
+        simulate(ArrayConfig(1, 1, dataflow, Overlap.SHADOW), 3, 9, 2).trace.cycles
+        for dataflow in Dataflow
+    }
+
+    assert cycles == {55}

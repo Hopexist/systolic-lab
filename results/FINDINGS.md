@@ -2,7 +2,7 @@
 
 Every number below is simulated and comes from the file named beside it. Rebuild them all with `python -m systolic sweep`.
 
-All results on this page use **`overlap=none`**: weights load, or results drain, while the array does nothing else.
+Findings 1 to 7 use **`overlap=none`**: weights load, or results drain, while the array does nothing else. The last section rechecks them with **`overlap=shadow`**, where a second register per PE hides that time. Every CSV holds both modes.
 
 ## 1. The longer dimension should stream, when sizes divide evenly
 
@@ -63,3 +63,21 @@ Estimated energy per MAC on 8x8:
 - Faster does not mean cheaper: for 256, 32, 64, WS is faster in PLAN.md's golden table, but OS has the lower estimate.
 
 Source: `energy.csv`, `energy_overlap-none.png`
+
+## Rechecked with overlapped folds
+
+These use **`overlap=shadow`**. PLAN.md's hand-derived formula, `folds * (T + rows + cols - 2) + rows`, matched the simulation in every tested case. For 8x8 with M=K=N=64 it gives 5,000 cycles at 81.92%, against 5,504 at 74.42% with `overlap=none` (`energy.csv`).
+
+| Finding | With `overlap=shadow` |
+|---|---|
+| 1. Crossover | **Holds** at all 16 evenly divided points. 270 of the 1,008 uneven points disagree, up from 232. |
+| 2. Array size | **Holds.** Useful work still falls, from 95.5% at 4x4 to 47.4% at 64x64. Skew is now nearly all of the loss. |
+| 3. Array shape | **Changes.** 16x16 is now the clear best at 10,128 cycles, and wide barely beats tall: 10,632 for 8x32 against 10,656 for 32x8. The advantage of wide arrays came from load and drain time. |
+| 4. Edge waste | **Holds.** N=8 to N=9 takes WS from 80.0% to 45.6% and OS from 68.1% to 38.7%. |
+| 5. Batch size | **Changes at the end.** OS now leads at every batch tested. At 1024 it takes 108,320 cycles and WS takes 108,632. At batch 1 the gap narrows, 3,416 against 6,332. |
+| 6. Buffer traffic | **Identical.** Overlap changes when values move, not how many. |
+| 7. Energy estimate | **Identical**, for the same reason. The model leaves out the cost of the shadow registers themselves, so it flatters this mode. |
+
+A 1x1 array is an exception to finding 1. It has no skew, so once load and drain are hidden the two dataflows always tie (`tests/test_scheduler.py`).
+
+Source: the same CSV files, and the figures ending in `overlap-shadow.png`

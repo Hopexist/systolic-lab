@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from systolic.config import ArrayConfig, Dataflow
+from systolic.config import ArrayConfig, Dataflow, Overlap
 from systolic.scheduler import run
 from systolic.trace import Registers, Trace, format_registers
 
@@ -19,6 +19,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     for name in ("rows", "cols", "m", "k", "n"):
         run_parser.add_argument(f"--{name}", type=_size, required=True)
     run_parser.add_argument("--dataflow", choices=[d.value for d in Dataflow], required=True)
+    run_parser.add_argument("--overlap", choices=[o.value for o in Overlap], default="none")
     run_parser.add_argument("--seed", type=int, default=0)
     run_parser.add_argument("--trace", action="store_true", help="print registers every cycle")
     run_parser.set_defaults(command=_run)
@@ -38,7 +39,7 @@ def _size(text: str) -> int:
 
 
 def _run(args: argparse.Namespace) -> None:
-    config = ArrayConfig(args.rows, args.cols, Dataflow(args.dataflow))
+    config = ArrayConfig(args.rows, args.cols, Dataflow(args.dataflow), Overlap(args.overlap))
     rng = np.random.default_rng(args.seed)
     a = rng.integers(-128, 128, (args.m, args.k), dtype=np.int8)
     b = rng.integers(-128, 128, (args.k, args.n), dtype=np.int8)

@@ -8,8 +8,10 @@ class Dataflow(Enum):
 
 
 class Overlap(Enum):
-    # Phase 5 adds overlapped folds; until they are simulated they cannot be selected.
-    NONE = "none"
+    """What the array does while weights load or results drain."""
+
+    NONE = "none"  # nothing else
+    SHADOW = "shadow"  # computes; a second register per PE holds the moving values
 
 
 @dataclass(frozen=True)

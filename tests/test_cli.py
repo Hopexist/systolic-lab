@@ -43,3 +43,9 @@ def test_run_rejects_a_zero_dimension(capsys: pytest.CaptureFixture[str]) -> Non
         main([*RUN, "--m", "0"])
 
     assert "at least 1" in capsys.readouterr().err
+
+
+def test_run_can_overlap_folds(capsys: pytest.CaptureFixture[str]) -> None:
+    main([*RUN, "--overlap", "shadow"])
+
+    assert "overlap=shadow" in capsys.readouterr().out

@@ -102,7 +102,7 @@ Real designs hide load and drain time with a second register per PE: the next we
 total = folds * (T + rows + cols - 2) + rows
 ```
 
-For 8×8 with M=K=N=64 that is 5,000 cycles (81.92%) instead of 5,504. This formula has **not** been simulated yet. Build the shadow registers first, then see whether it holds.
+For 8×8 with M=K=N=64 that is 5,000 cycles (81.92%) instead of 5,504. Phase 5 confirmed this formula by simulating shadow registers (`overlap=shadow`): it matched this case and 2,400 random ones in the two dataflows.
 
 **Exit check:** correct products, formula confirmed or corrected, and the Phase 4 conclusions rechecked in this mode.
 

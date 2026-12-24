@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import zip_longest
 
 import numpy as np
 
@@ -56,16 +57,21 @@ def _run_os(
         for n in range(0, b.shape[1], config.cols):
             rows, cols = slice(m, m + config.rows), slice(n, n + config.cols)
             array.fold(a[rows], b[:, cols], out[rows, cols])
+    array.finish()
 
 
 def _run_ws(
     config: ArrayConfig, a: Int8Matrix, b: Int8Matrix, out: Int32Matrix, trace: Trace
 ) -> None:
     array = WSArray(config, trace)
-    for n in range(0, b.shape[1], config.cols):
-        for k in range(0, b.shape[0], config.rows):
-            rows, cols = slice(k, k + config.rows), slice(n, n + config.cols)
-            array.fold(a[:, rows], b[rows, cols], out[:, cols], accumulate=k > 0)
+    tiles = [
+        (slice(k, k + config.rows), slice(n, n + config.cols))
+        for n in range(0, b.shape[1], config.cols)
+        for k in range(0, b.shape[0], config.rows)
+    ]
+    for (rows, cols), following in zip_longest(tiles, tiles[1:]):
+        next_b = b[following] if following else None
+        array.fold(a[:, rows], b[rows, cols], out[:, cols], rows.start > 0, next_b)
 
 
 def _check_operands(a: Int8Matrix, b: Int8Matrix) -> None:

@@ -50,3 +50,12 @@ Phase 0 CI was green at `cf4eb11` before it was merged into `main` (fast-forward
 - **Decision:** the dense-layer experiment uses a 32x32 array, the crossover map 8x8 with N=8.
 
 **Exit check: passed.** `python -m systolic sweep` rebuilds 7 CSVs and 7 figures in about 17 s, and each finding in `results/FINDINGS.md` names its source file.
+
+## Phase 5: overlapped folds
+
+- **Files:** `config.py` (`Overlap.SHADOW`), both arrays (a second register per PE), `scheduler.py`, `analytical.py`, CLI `--overlap`, results rebuilt in both modes.
+- **Tests:** the predicted 5,000 cycles for 8x8 with M=K=N=64; the 1,200-case random comparison in both modes; register states showing the shadow bank moving while MACs run.
+- **Risks:** swapping before the shadow bank is ready. The arrays raise an error if that ever happens.
+- **Decision:** the whole array swaps banks at once at a fold boundary, as PLAN.md's prediction assumes. A swap that follows the wavefront could also hide the skew, but that is a different design and is not modelled.
+
+**Exit check: passed.** Products are correct, the predicted formula is confirmed, and all seven Phase 4 findings were rechecked with `overlap=shadow`. Two change: array shape and the largest batch (see `results/FINDINGS.md`). The `overlap=none` rows did not change.
