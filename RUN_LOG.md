@@ -168,3 +168,5 @@ Start: Thu Dec 24 18:30:55 EST 2026. The owner confirmed direction A.
 | dev server | answers with status 200 |
 
 - **Pages is still off.** GitHub's API still reports no Pages site and the live URL returns 404, checked again after the exit check. So the presets were not played live, and `v1.0.0` is not tagged.
+- **Merging anyway**, as instructed for this case. The deploy on `main` will fail until Pages is on. Then: re-run it, play every preset at the live URL, and tag `v1.0.0`.
+- After the exit check only wording changed in the README, so the fresh clone was not repeated.

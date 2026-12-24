@@ -6,7 +6,7 @@ question: should the weights stay still, or the outputs?
 **[Open the live site](https://hopexist.github.io/systolic-lab/)**. It runs in the browser, with
 nothing to install.
 
-![Two 4x4 arrays multiply the same matrices. The one that holds its weights finishes in 26 cycles, the one that holds its outputs in 56.](docs/tall-batch.gif)
+![Two 4x4 arrays multiply the same matrices. The one that holds its weights finishes in 26 cycles, the one that holds its outputs in 56, both with overlap=none.](docs/tall-batch.gif)
 
 *The Tall batch preset: a 4x4 array, M=16, K=4, N=4, `overlap=none`. Weight-stationary finishes in
 26 cycles, output-stationary in 56.*
@@ -53,15 +53,15 @@ A matrix larger than the array is cut into folds. T is the length that streams: 
 - `overlap=shadow`: a second register in each PE hides the extra time, except once per run:
   `folds * (T + rows + cols - 2) + rows` cycles.
 
-These formulas only check the simulator, which never uses them. Every number in this README names
-its mode.
+These formulas only check the simulator, which never uses them. Each of our cycle counts and
+utilizations in this README names its mode.
 
 ## Comparison with SCALE-Sim
 
 [SCALE-Sim](https://github.com/scalesim-project/SCALE-Sim) 3.0.0 is a separate systolic array
 simulator. With matching assumptions, its WS cycles equal ours in all 8 cases tested
-(`overlap=none`). Its OS cycles are lower by exactly `rows` per fold, because it does not charge for
-draining. Four of the cases:
+(`overlap=none`). Its OS cycles are lower than ours by exactly `rows` per fold (`overlap=none`),
+because it does not charge for draining. Four of the cases:
 
 | Array | M, K, N | OS: SCALE-Sim | OS: ours, `overlap=none` | Folds x rows | WS: SCALE-Sim | WS: ours, `overlap=none` |
 |---|---|---:|---:|---:|---:|---:|
@@ -96,6 +96,9 @@ python -m systolic sweep         # rebuilds results/
 git diff --stat -- "*.csv"       # prints nothing: the numbers are identical
 ```
 
+If PowerShell blocks the activation script, skip it and type `.venv\Scripts\python` in place of
+`python`.
+
 The figures are redrawn too, and may differ by a few bytes between matplotlib versions.
 
 For the site:
@@ -105,7 +108,7 @@ cd web
 npm ci
 npm test
 npm run build
-npm run dev                      # opens a local copy
+npm run dev                      # serves a local copy and prints its address
 ```
 
 One run of your own:

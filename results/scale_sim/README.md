@@ -5,7 +5,7 @@ simulator. `compare.py` runs it on eight golden cases in both dataflows and writ
 `comparison.csv`. Our counts come from the golden files, in `overlap=none` unless a column says
 otherwise.
 
-| Array | M, K, N | OS: SCALE-Sim | OS: ours | OS: difference | WS: SCALE-Sim | WS: ours |
+| Array | M, K, N | OS: SCALE-Sim | OS: ours, `overlap=none` | OS: difference | WS: SCALE-Sim | WS: ours, `overlap=none` |
 |---|---|---|---|---|---|---|
 | 4x4 | 4, 4, 4 | 10 | 14 | 4 = 1 fold x 4 rows | 14 | 14 |
 | 4x4 | 16, 4, 4 | 40 | 56 | 16 = 4 x 4 | 26 | 26 |
