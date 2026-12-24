@@ -77,11 +77,13 @@ def run_scale_sim(
     """Write SCALE-Sim's input files, run it, and return its compute report, one row per case."""
     name = f"{rows}x{cols}_{dataflow}"
     config = HERE / f"{name}.cfg"
-    config.write_text(CONFIG.format(name=name, rows=rows, cols=cols, dataflow=dataflow), "utf-8")
+    config.write_text(
+        CONFIG.format(name=name, rows=rows, cols=cols, dataflow=dataflow), "utf-8", newline="\n"
+    )
     # SCALE-Sim's matrix files list M, N, K in that order.
     layers = [f"m{m}_k{k}_n{n}, {m}, {n}, {k},\n" for m, k, n in cases]
     topology = HERE / f"{rows}x{cols}_layers.csv"
-    topology.write_text("Layer, M, N, K,\n" + "".join(layers), "utf-8")
+    topology.write_text("Layer, M, N, K,\n" + "".join(layers), "utf-8", newline="\n")
     with tempfile.TemporaryDirectory() as output:
         scalesim(
             save_disk_space=True,
