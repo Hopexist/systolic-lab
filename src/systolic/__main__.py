@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from systolic.config import ArrayConfig, Dataflow, Overlap
+from systolic.golden import SHAPES, export_golden
 from systolic.scheduler import run
 from systolic.trace import Registers, Trace, format_registers
 
@@ -26,6 +27,9 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     sweep_parser = commands.add_parser("sweep", help="rebuild every CSV and figure in results/")
     sweep_parser.set_defaults(command=_sweep)
+
+    golden_parser = commands.add_parser("export-golden", help="rebuild web/tests/golden/*.json")
+    golden_parser.set_defaults(command=_export_golden)
 
     args = parser.parse_args(argv)
     args.command(args)
@@ -74,6 +78,11 @@ def _sweep(_: argparse.Namespace) -> None:
     sweep(results)
     for path in sorted(results.iterdir()):
         print(path.as_posix())
+
+
+def _export_golden(_: argparse.Namespace) -> None:
+    for shape in SHAPES:
+        print(export_golden(Path("web/tests/golden"), shape).as_posix())
 
 
 def _print_cycle(registers: Registers, trace: Trace) -> None:
