@@ -227,7 +227,7 @@ function layout(): void {
   arrays.classList.toggle("stacked", stacked);
   for (const dataflow of DATAFLOWS) {
     const view = views[dataflow];
-    view.array.layout(runs[dataflow], stacked ? arrays.clientWidth : half);
+    view.array.layout(runs[dataflow], stacked ? arrays.clientWidth : half, stacked);
     drawTimeline(view.timeline, runs[dataflow], lastCycle(), lanes.clientWidth);
     const { busy, folds } = runs[dataflow];
     view.timeline.setAttribute(

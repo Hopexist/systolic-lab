@@ -9,6 +9,8 @@ const MARGIN = BUFFER + GAP;
 export const MIN_CELL = 28;
 const MAX_CELL = 96;
 const MAX_ARRAY_HEIGHT = 480;
+/** Stacked arrays stay short enough for a phone to show both, so you see which finishes first. */
+const MAX_STACKED_HEIGHT = 240;
 /** Smaller cells show marks without numbers; the inspector still gives the values. */
 const MIN_NUMBER_CELL = 56;
 
@@ -30,9 +32,10 @@ export class ArrayView {
     return MARGIN + cols * cell + 2;
   }
 
-  layout(run: Recording, available: number): void {
+  layout(run: Recording, available: number, stacked: boolean): void {
     const { rows, cols } = run.config;
-    const fit = Math.min((available - MARGIN - 2) / cols, MAX_ARRAY_HEIGHT / rows);
+    const height = stacked ? MAX_STACKED_HEIGHT : MAX_ARRAY_HEIGHT;
+    const fit = Math.min((available - MARGIN - 2) / cols, height / rows);
     this.cell = Math.floor(Math.min(MAX_CELL, Math.max(MIN_CELL, fit)));
     const width = ArrayView.widthFor(cols, this.cell);
     this.context = prepare(this.canvas, width, 2 * MARGIN + rows * this.cell);
@@ -116,7 +119,7 @@ export class ArrayView {
       // At a swap, finished sums drop into the OS shadow bank; WS shadow weights move into place.
       const startsDrain = isOs && (swaps || (phase === "drain" && run.phases[cycle] === "compute"));
       const source = startsDrain ? "acc" : !isOs && swaps ? null : "shadow";
-      this.flow(run, "shadow", source, cycle, chainMoves ? moved : 0, "y", [0.76, 0.84], chip);
+      this.flow(run, "shadow", source, cycle, chainMoves ? moved : 0, "y", [0.85, 0.22], chip);
     }
 
     context.strokeStyle = theme.ink;
@@ -202,7 +205,7 @@ export class ArrayView {
     value: number,
   ): void {
     const { cell } = this;
-    const [w, h] = axis === "x" ? [cell * 0.3, cell * 0.24] : [cell * 0.44, cell * 0.24];
+    const [w, h] = axis === "x" ? [cell * 0.3, cell * 0.24] : [cell * 0.4, cell * 0.24];
     const point = cell * 0.07;
     context.fillStyle = color;
     context.beginPath();
@@ -238,7 +241,10 @@ export class ArrayView {
     this.number(context, value, x, y, this.cell * 0.21, size - 3);
   }
 
-  /** A shadow register: outlined, because it takes no part in this fold's MACs. */
+  /**
+   * A shadow register: outlined, because it takes no part in this fold's MACs, and in the corner
+   * that no moving value crosses.
+   */
   private chip(
     context: CanvasRenderingContext2D,
     x: number,
@@ -246,7 +252,7 @@ export class ArrayView {
     color: string,
     value: number,
   ): void {
-    const [w, h] = [this.cell * 0.42, this.cell * 0.22];
+    const [w, h] = [this.cell * 0.27, this.cell * 0.22];
     context.fillStyle = theme.die;
     context.fillRect(x - w / 2, y - h / 2, w, h);
     context.strokeStyle = color;
