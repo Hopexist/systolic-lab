@@ -151,4 +151,8 @@ Start: Thu Dec 24 18:30:55 EST 2026. The owner confirmed direction A.
 
 - **Phone readability.** Moving tags used to slide through the centre value. Each kind of value now has its own lane (`web/src/ui/lanes.ts`), and `lanes.test.ts` checks that no two marks touch at any point of a cycle. Cells at 375 px grew from 52 to 76 px. The two arrays no longer fit on a phone screen together, so the sticky controls now say what each is doing.
 - **Phase 7 merged, still not live.** `main` was fast-forwarded to `83860ee` and CI passed, but the deploy failed again: GitHub's API reports no Pages site for this repository, and the live URL returns 404. As instructed, there is no tag.
-- **Stopped early at 6 minutes** because the usage limit was reached, not because of a problem. Still to do: SCALE-Sim comparison (3.0.0 is installed outside the repository, nothing run yet), README and GIF, LICENSE, fresh-clone check, final merge, tag.
+- **Paused at 6 minutes, restarted Thu Dec 24 18:39:34 EST 2026** with the clock reset. Pages was still off then.
+- **SCALE-Sim 3.0.0** ran on eight golden cases in both dataflows, in its own environment. It fails on NumPy 2.5, so that environment pins 2.2.6. WS cycles match in all 8 cases. OS cycles are `rows` per fold lower, because SCALE-Sim writes OS outputs before their last inputs arrive. Nothing is unexplained, and our model and golden values were not changed. See `results/scale_sim/`.
+- **Decision:** SCALE-Sim's reported number is the index of the last cycle, so the table adds 1. The raw value is kept in the CSV.
+- **GIF:** recorded from the local build with a stepped clock, 3 frames per cycle, with the PE panel and controls cut out. 1.1 MB.
+- **Decision:** the package version is now 1.0.0, to match the planned tag.
