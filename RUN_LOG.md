@@ -156,3 +156,15 @@ Start: Thu Dec 24 18:30:55 EST 2026. The owner confirmed direction A.
 - **Decision:** SCALE-Sim's reported number is the index of the last cycle, so the table adds 1. The raw value is kept in the CSV.
 - **GIF:** recorded from the local build with a stepped clock, 3 frames per cycle, with the PE panel and controls cut out. 1.1 MB.
 - **Decision:** the package version is now 1.0.0, to match the planned tag.
+
+**Exit check**, at `208e642`, in a new temp folder on Windows with Python 3.12.10 and Node 26.13.0, following the README (plus `-b phase-8-release`, because the branch was not merged yet):
+
+| Step | Result |
+|---|---|
+| `python -m pytest -q` | 103 passed in 55 s |
+| `python -m systolic sweep` | 30 s, all 7 sweep CSVs identical to the committed ones, figures too |
+| `python -m systolic run ...` | 5,504 cycles, 74.42% (overlap=none), product matches NumPy |
+| `npm ci`, `npm test`, `npm run build` | 126 passed, build passed |
+| dev server | answers with status 200 |
+
+- **Pages is still off.** GitHub's API still reports no Pages site and the live URL returns 404, checked again after the exit check. So the presets were not played live, and `v1.0.0` is not tagged.
