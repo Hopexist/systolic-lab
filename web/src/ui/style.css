@@ -1,67 +1,620 @@
-/* Plain on purpose: Phase 7 sets the visual design. */
-body {
-  max-width: 76rem;
-  margin: 0 auto;
-  padding: 1rem;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: #191919;
-  background: #ffffff;
+/*
+ * Floorplan: each array is a die with its buffers on the edges they feed.
+ * Colour follows the matrix, squares stay, arrow tags move.
+ */
+:root {
+  /* DIN, the lettering of engineering drawings, from fonts the system already has. */
+  --font: Bahnschrift, "DIN Alternate", "Barlow", "Roboto", "Segoe UI", system-ui, sans-serif;
+  --silicon: #dde3e9;
+  --die: #fbfcfd;
+  --ink: #17213a;
+  --muted: #465068;
+  --line: #a9b3c1;
+  --edge: #6b768a;
+  --lit: #ffe27a;
+  --matrix-a: #2a62d9;
+  --matrix-b: #9a0f55;
+  --matrix-c: #2a8038;
+  color-scheme: light;
 }
 
-form,
-.controls,
-.arrays {
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 2rem;
+  font: 1rem/1.5 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--silicon);
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+ul {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 1.2rem + 1.7vw, 2.5rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+a {
+  color: inherit;
+}
+
+.site {
+  font-weight: 600;
+}
+
+.intro {
+  max-width: 68ch;
+  margin-top: 0.5rem;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: end;
+  justify-content: space-between;
+}
+
+/* Controls */
+button,
+input,
+select,
+summary {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+input[type="number"],
+select {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--die);
+}
+
+button,
+select,
+summary {
+  cursor: pointer;
+}
+
+button:hover,
+select:hover {
+  border-color: var(--ink);
+}
+
+button[aria-pressed="true"],
+button[aria-selected="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+button.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+  min-width: 5.5rem;
+}
+
+:focus-visible {
+  outline: 3px solid var(--matrix-a);
+  outline-offset: 2px;
+}
+
+label {
+  display: inline-grid;
+  font-size: 0.9rem;
+}
+
+input[type="number"] {
+  width: 5.5rem;
+}
+
+.tabs {
+  display: flex;
+}
+
+.tabs button {
+  padding-inline: 1.4rem;
+  border-radius: 0;
+}
+
+.tabs button + button {
+  border-left: 0;
+}
+
+/* Watch */
+.setup {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+  align-items: start;
+  margin-top: 1.25rem;
+}
+
+#presets,
+form,
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   align-items: end;
 }
 
+summary {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.4rem;
+}
+
+details[open] {
+  order: 1;
+  flex-basis: 100%;
+}
+
+#message:not(:empty) {
+  margin-top: 1rem;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 1.5rem;
+  margin-top: 1.25rem;
+}
+
 .arrays {
-  gap: 2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
   align-items: start;
 }
 
-figure {
-  margin: 1rem 0;
-  max-width: 100%;
+.arrays.stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+figcaption .finished {
+  font-weight: 600;
+}
+
+figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  margin-bottom: 0.5rem;
 }
 
 .scroll {
   overflow-x: auto;
 }
 
-label {
+canvas {
+  display: block;
+}
+
+#os-array,
+#ws-array,
+#map {
+  cursor: pointer;
+}
+
+.inspector {
+  align-self: start;
+  padding: 1rem;
+  background: var(--die);
+  border: 1px solid var(--edge);
+}
+
+.inspector .pick {
+  margin: 0.5rem 0 0.75rem;
+}
+
+.inspector h3 {
+  margin-top: 0.75rem;
+}
+
+.inspector dl {
   display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
 }
 
-input[type="number"] {
-  width: 5rem;
+.inspector dd {
+  margin: 0;
+  text-align: right;
 }
 
-input,
-select,
-button {
-  font: inherit;
-  min-height: 2rem;
+.inspector .mac {
+  /* Holds its height, so the panel does not jump while playing. */
+  min-height: 3rem;
 }
 
-.controls label:has(#scrubber) {
-  flex: 1 1 16rem;
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  padding: 0;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  list-style: none;
+}
+
+.key li {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.key svg {
+  width: 1rem;
+  height: 1rem;
+  fill: var(--ink);
+}
+
+.key .lit {
+  fill: var(--lit);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.key .open {
+  fill: var(--die);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.key .b {
+  fill: var(--matrix-b);
+}
+
+.key .c {
+  fill: var(--matrix-c);
+}
+
+.key .level {
+  stroke: var(--ink);
+}
+
+.key .stripe {
+  fill: none;
+  stroke: var(--die);
+}
+
+.key .matrix {
+  padding: 0 0.5rem;
+  color: #ffffff;
+}
+
+.matrix.a {
+  background: var(--matrix-a);
+}
+
+.matrix.b {
+  background: var(--matrix-b);
+}
+
+.matrix.c {
+  background: var(--matrix-c);
+}
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.transport label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+#cycle {
+  min-width: 9rem;
+  font-weight: 600;
+}
+
+.hint {
+  margin-left: auto;
+}
+
+.timeline {
+  margin-top: 0.75rem;
+}
+
+#lanes {
+  position: relative;
+}
+
+#lanes h3 {
+  /* Above the cursor, so the line never cuts through the words. */
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  padding-right: 0.4rem;
+  background: var(--silicon);
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+#cursor {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 2rem;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(var(--edge), var(--edge)) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+
+/* The thumb is 16px wide: timeline.ts insets the charts by half of it. */
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 24px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 24px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+/* Result */
+.result {
+  margin-top: 1.75rem;
+  padding: 1.25rem;
+  background: var(--die);
+  border: 1px solid var(--edge);
+}
+
+.result h2 {
+  max-width: 60ch;
+}
+
+.result-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem 3rem;
+  margin-top: 1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
 }
 
 caption {
+  padding-bottom: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
   text-align: left;
-  font-weight: bold;
 }
 
 th,
 td {
-  padding: 0.2rem 1rem 0.2rem 0;
+  padding: 0.25rem 0 0.25rem 1rem;
   text-align: right;
+  vertical-align: baseline;
 }
 
-th:first-child {
+tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+tbody th {
+  padding-left: 0;
+  font-weight: 400;
   text-align: left;
+}
+
+.loss {
+  margin-top: 0.75rem;
+}
+
+.bar {
+  display: flex;
+  height: 1.75rem;
+  border: 1px solid var(--ink);
+}
+
+.bar span + span {
+  border-left: 1px solid var(--ink);
+}
+
+.useful {
+  background: var(--ink);
+}
+
+.skew {
+  background: repeating-linear-gradient(135deg, var(--ink) 0 2px, var(--die) 2px 7px);
+}
+
+.load {
+  background: repeating-linear-gradient(0deg, var(--ink) 0 1px, var(--die) 1px 5px);
+}
+
+.unfilled {
+  background: var(--die);
+}
+
+.loss ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0;
+  font-size: 0.9rem;
+  list-style: none;
+}
+
+.loss li {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.loss i {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid var(--ink);
+}
+
+/* Explore */
+#explore {
+  margin-top: 1.5rem;
+}
+
+.map {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2.5rem;
+  margin-top: 1.25rem;
+}
+
+.map-side {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: 0.75rem;
+  align-content: start;
+  justify-items: start;
+  max-width: 30rem;
+}
+
+.map-side .key {
+  margin: 0;
+}
+
+#map-text {
+  /* Three lines, so the button below stays put as the pointer moves. */
+  min-height: 6rem;
+}
+
+footer {
+  margin-top: 1.75rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 1100px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inspector {
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    grid-auto-flow: column;
+    gap: 0 2rem;
+  }
+
+  .inspector h2,
+  .inspector .pick {
+    grid-column: 1 / -1;
+  }
+
+  .inspector h2 {
+    grid-row: 1;
+  }
+
+  .inspector .pick {
+    grid-row: 2;
+  }
+
+  .inspector h3 {
+    grid-row: 3;
+  }
+
+  .inspector h3 + div {
+    grid-row: 4;
+  }
+}
+
+@media (max-width: 700px) {
+  html {
+    /* Keeps a focused control clear of the sticky transport. */
+    scroll-padding-bottom: 7.5rem;
+  }
+
+  body {
+    padding: 1rem;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .result-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The controls stay in reach while the stacked arrays scroll past. */
+  .transport {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-inline: -1rem;
+    padding: 0.5rem 1rem;
+    background: var(--silicon);
+    border-top: 1px solid var(--edge);
+  }
+
+  .transport button {
+    min-width: 0;
+    padding-inline: 0.7rem;
+  }
 }

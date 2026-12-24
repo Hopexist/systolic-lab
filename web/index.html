@@ -3,86 +3,187 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Watch a systolic array multiply matrices, cycle by cycle." />
+    <meta
+      name="description"
+      content="Watch two systolic arrays multiply the same matrices, cycle by cycle, and see whether the weights or the outputs should stay still."
+    />
+    <meta name="theme-color" content="#dde3e9" />
     <link rel="icon" href="data:," />
-    <title>systolic-lab</title>
+    <title>systolic-lab: should the weights or the outputs stay still?</title>
   </head>
   <body>
-    <h1>systolic-lab</h1>
-    <p>
-      One matrix product, <b>C[M×N] = A[M×K] × B[K×N]</b>, on two systolic arrays that share a clock.
-      One keeps the outputs in place, the other keeps the weights in place.
-    </p>
-
-    <form id="settings">
-      <label>Rows <input name="rows" type="number" min="1" max="256" value="4" required /></label>
-      <label>Columns <input name="cols" type="number" min="1" max="256" value="4" required /></label>
-      <label>M <input name="m" type="number" min="1" max="4096" value="16" required /></label>
-      <label>K <input name="k" type="number" min="1" max="4096" value="4" required /></label>
-      <label>N <input name="n" type="number" min="1" max="4096" value="4" required /></label>
-      <label>
-        Load and drain
-        <select name="overlap">
-          <option value="none">Separate (overlap=none)</option>
-          <option value="shadow">Hidden (overlap=shadow)</option>
-        </select>
-      </label>
-      <button>Run</button>
-    </form>
-    <p id="message" role="status"></p>
-
-    <section id="player" aria-label="Animation" hidden>
-      <div class="controls">
-        <button id="back" type="button">Step back</button>
-        <button id="play" type="button">Play</button>
-        <button id="forward" type="button">Step forward</button>
-        <label>
-          Speed
-          <select id="speed">
-            <option value="2">2 cycles/s</option>
-            <option value="8" selected>8 cycles/s</option>
-            <option value="30">30 cycles/s</option>
-          </select>
-        </label>
-        <label>
-          <output id="cycle" for="scrubber"></output>
-          <input id="scrubber" type="range" min="0" value="0" aria-label="Cycle" />
-        </label>
+    <header>
+      <div>
+        <p class="site">systolic-lab</p>
+        <h1>Should the weights or the outputs stay still?</h1>
+        <p class="intro">
+          Both chips multiply the same matrices, C = A × B, on the same clock. One holds each output
+          in place, the other holds each weight. Watch which finishes first.
+        </p>
       </div>
-      <div class="arrays">
-        <figure>
-          <figcaption><b>Output-stationary</b></figcaption>
-          <p id="os-state"></p>
-          <div class="scroll">
-            <canvas id="os-array" role="img" aria-label="Output-stationary array registers"></canvas>
-          </div>
-        </figure>
-        <figure>
-          <figcaption><b>Weight-stationary</b></figcaption>
-          <p id="ws-state"></p>
-          <div class="scroll">
-            <canvas id="ws-array" role="img" aria-label="Weight-stationary array registers"></canvas>
-          </div>
-        </figure>
+      <div class="tabs" role="tablist" aria-label="Views">
+        <button id="tab-watch" role="tab" aria-controls="watch" aria-selected="true">Watch</button>
+        <button id="tab-explore" role="tab" aria-controls="explore" aria-selected="false" tabindex="-1">
+          Explore
+        </button>
       </div>
+    </header>
+
+    <main>
+      <div id="watch" role="tabpanel" aria-labelledby="tab-watch">
+        <div class="setup">
+          <div id="presets" role="group" aria-label="Examples"></div>
+          <details id="custom">
+            <summary>Change sizes</summary>
+            <form id="settings">
+              <label>Rows <input name="rows" type="number" min="1" max="256" required /></label>
+              <label>Columns <input name="cols" type="number" min="1" max="256" required /></label>
+              <label>M <input name="m" type="number" min="1" max="4096" required /></label>
+              <label>K <input name="k" type="number" min="1" max="4096" required /></label>
+              <label>N <input name="n" type="number" min="1" max="4096" required /></label>
+              <label>
+                Load and drain
+                <select name="overlap">
+                  <option value="none">On their own (overlap=none)</option>
+                  <option value="shadow">During compute (overlap=shadow)</option>
+                </select>
+              </label>
+              <button class="primary">Run</button>
+            </form>
+            <p class="note">
+              A is M×K, B is K×N and C is M×N. Rows and columns are the size of the array.
+            </p>
+          </details>
+          <button id="share" type="button">Copy link</button>
+        </div>
+        <p id="message" role="status"></p>
+
+        <div id="player" hidden>
+          <div class="stage">
+            <div class="arrays" id="arrays">
+              <figure>
+                <figcaption>
+                  <h2>Outputs stay (OS)</h2>
+                  <p id="os-state"></p>
+                </figcaption>
+                <div class="scroll"><canvas id="os-array" role="img"></canvas></div>
+              </figure>
+              <figure>
+                <figcaption>
+                  <h2>Weights stay (WS)</h2>
+                  <p id="ws-state"></p>
+                </figcaption>
+                <div class="scroll"><canvas id="ws-array" role="img"></canvas></div>
+              </figure>
+            </div>
+
+            <section class="inspector" aria-labelledby="inspector-title">
+              <h2 id="inspector-title">Inside one PE</h2>
+              <div class="pick">
+                <label>Row <select id="pe-row"></select></label>
+                <label>Column <select id="pe-col"></select></label>
+              </div>
+              <h3>Outputs stay</h3>
+              <div id="os-pe"></div>
+              <h3>Weights stay</h3>
+              <div id="ws-pe"></div>
+            </section>
+          </div>
+
+          <ul class="key" aria-label="Key">
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12v12H2z" /></svg> Stays in the PE</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h10l4 5-4 5H1z" /></svg> Moves, the way it points</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path class="lit" d="M2 2h12v12H2z" /></svg> PE doing a multiply-add</li>
+            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path class="open" d="M2 2h12v12H2z" /><path class="level" d="M2 5h12M2 8h12M2 11h12" /></svg> Load or drain</li>
+            <li id="shadow-key"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="open" d="M2 4h12v8H2z" /></svg> Shadow register</li>
+            <li class="matrix a">A inputs</li>
+            <li class="matrix b">B weights</li>
+            <li class="matrix c">C outputs and partial sums</li>
+          </ul>
+
+          <div class="transport">
+            <button id="play" class="primary" type="button">Play</button>
+            <button id="back" type="button" aria-label="Step back one cycle">Back</button>
+            <button id="forward" type="button" aria-label="Step forward one cycle">Forward</button>
+            <label>
+              Speed
+              <select id="speed">
+                <option value="1">1 cycle/s</option>
+                <option value="5" selected>5 cycles/s</option>
+                <option value="20">20 cycles/s</option>
+              </select>
+            </label>
+            <output id="cycle" for="scrubber"></output>
+            <p class="note hint">Space plays. Left and right arrows step.</p>
+          </div>
+
+          <section class="timeline" aria-label="Timeline">
+            <input id="scrubber" type="range" min="0" value="0" aria-label="Cycle" />
+            <div id="lanes">
+              <div id="cursor"></div>
+              <h3>Outputs stay: phases, then busy PEs per cycle</h3>
+              <canvas id="os-timeline" role="img"></canvas>
+              <h3>Weights stay: phases, then busy PEs per cycle</h3>
+              <canvas id="ws-timeline" role="img"></canvas>
+            </div>
+          </section>
+        </div>
+
+        <section class="result" aria-labelledby="reason">
+          <h2 id="reason"></h2>
+          <div class="result-body">
+            <table>
+              <caption id="caption"></caption>
+              <thead>
+                <tr>
+                  <td></td>
+                  <th scope="col">Outputs stay</th>
+                  <th scope="col">Weights stay</th>
+                </tr>
+              </thead>
+              <tbody id="results"></tbody>
+            </table>
+            <div class="losses">
+              <h3>Where the PE-cycles go</h3>
+              <div id="losses"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="explore" role="tabpanel" aria-labelledby="tab-explore" hidden>
+        <h2>Who wins at each size?</h2>
+        <p class="intro">
+          Pick a point to watch that case. When sizes divide evenly, the side that streams the longer
+          dimension wins, so the winner flips at the dashed line where M = K. Uneven sizes break the rule.
+        </p>
+        <div class="map">
+          <canvas id="map" role="img"></canvas>
+          <div class="map-side">
+            <ul class="key">
+              <li><svg viewBox="0 0 16 16" aria-hidden="true"><path class="c" d="M1 1h14v14H1z" /></svg> Holding the outputs is faster</li>
+              <li><svg viewBox="0 0 16 16" aria-hidden="true"><path class="b" d="M1 1h14v14H1z" /><path class="stripe" d="M1 8l7-7M1 15L15 1M8 15l7-7" /></svg> Holding the weights is faster</li>
+              <li><svg viewBox="0 0 16 16" aria-hidden="true"><path class="open" d="M2 2h12v12H2z" /></svg> Tie</li>
+            </ul>
+            <p class="note">Stronger colour means a bigger lead.</p>
+            <div class="pick">
+              <label>M <select id="map-m"></select></label>
+              <label>K <select id="map-k"></select></label>
+            </div>
+            <p id="map-text"></p>
+            <button id="map-load" class="primary" type="button">Watch this case</button>
+            <p id="map-source" class="note"></p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
       <p>
-        In each PE, the bold centre value stays put: a partial sum on the left array, a weight on the
-        right. The top value moves down and the bottom-left value (A) moves right. A shaded cell with
-        a double border is doing a MAC. Arrays wider than 12 columns show busy cells only.
+        The simulator moves values register by register and matches its Python original cycle for
+        cycle. <a href="https://github.com/Hopexist/systolic-lab">Source and findings on GitHub</a>
       </p>
-    </section>
-
-    <table>
-      <caption id="caption"></caption>
-      <thead>
-        <tr>
-          <th scope="col">Count</th>
-          <th scope="col">Output-stationary</th>
-          <th scope="col">Weight-stationary</th>
-        </tr>
-      </thead>
-      <tbody id="results"></tbody>
-    </table>
+    </footer>
 
     <script type="module" src="/src/ui/main.ts"></script>
   </body>

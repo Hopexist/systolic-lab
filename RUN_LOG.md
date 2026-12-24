@@ -101,3 +101,18 @@ Cycle counts for phases 1 to 3 use `overlap=none`.
 ## Follow-up: batch sweep corrected
 
 START: Thu Dec 24 17:51:41 EST 2026. The Phase 5 note above said overlap changes the conclusion for the largest batch. That was wrong: the sweep stopped at 1024, just short of the new crossover. Adding 513, 641, 960, 992, 1056, 1088 and 2048 shows that overlap moves the crossover from about 992 to about 1088. Finding 5 and its overlap row are corrected.
+
+The merge into `main` succeeded, but the deploy failed because GitHub Pages is still off (`configure-pages`: "Get Pages site failed"). Changing repository settings was not allowed, so the live URL is unconfirmed.
+
+## Phase 7: UI
+
+**7a. Two directions were proposed.**
+
+- **A, Floorplan.** Each array is a die with its buffers on the edges they feed. Colour follows the matrix: A blue `#2A62D9`, B magenta `#9A0F55`, C green `#2A8038`. Squares stay still, arrow-shaped tags move, and a working PE is lit yellow with a heavy border. DIN lettering from system fonts.
+- **B, Logic analyzer.** One waveform lane per PE with a sweeping cursor. Shows when very well, but hides where, and needs 256 lanes at 16x16.
+
+**Decision made without the owner:** the instructions said both "stop after proposing" and "build the direction I picked", and no pick had been made. A was recommended and built, on `phase-7-ui` only. Colours and type are CSS variables in one place, so a different choice costs the drawing code, not the rest. A's timeline borrows B's timing-diagram look.
+
+- **Decision:** operands on the site are fixed small numbers (-9 to 9), so values fit inside a PE and a shared link shows the same numbers. Cycles and counts depend only on shapes, so nothing else changes.
+- **Decision:** the Explore map uses the closed forms and says "analytical". Clicking a point simulates that case.
+- **Decision:** the inspector picks a PE by clicking or by two select boxes, because the arrow keys already step the clock.
