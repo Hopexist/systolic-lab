@@ -70,6 +70,10 @@ because it does not charge for draining. Four of the cases:
 | 8x8 | 64, 64, 64 | 4,992 | 5,504 | 512 | 5,504 | 5,504 |
 | 8x8 | 32, 256, 64 | 8,640 | 8,896 | 256 | 13,824 | 13,824 |
 
+[A 2024 paper](https://arxiv.org/abs/2410.22595) (equation 2) credits SCALE-Sim with
+`2*rows + cols + T - 2` cycles for every dataflow, which is our `overlap=none` count per fold for
+both OS and WS.
+
 [results/scale_sim](results/scale_sim/README.md) has every case, the exact configs and the reasons.
 
 ## Limitations

@@ -41,6 +41,14 @@ loading. Nothing is left over: the `unexplained` column is 0 in all 16 rows.
 This matters when comparing dataflows. SCALE-Sim charges WS for loading but not OS for draining, so
 its counts favor OS by `rows` cycles per OS fold. Our model was not changed to match.
 
+## The published formula
+
+[Raja, arXiv 2410.22595](https://arxiv.org/abs/2410.22595), equation 2, credits SCALE-Sim with
+`2*S_R + S_C + T - 2` cycles for all three dataflows: input, output and weight stationary. `S_R` and
+`S_C` are the array's rows and columns, and `T` is the length that streams. Our `overlap=none` count
+matches it per fold for both OS and WS. SCALE-Sim 3.0.0's OS count is `rows` per fold lower than
+that formula. Its WS count matches.
+
 ## Files
 
 - `comparison.csv`: every count, including our `overlap=shadow` cycles for reference.
